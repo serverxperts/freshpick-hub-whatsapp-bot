@@ -104,14 +104,11 @@
       text-overflow: ellipsis;
     }
     .verified-dot {
-      width: 15px;
-      height: 15px;
-      border-radius: 999px;
-      background: #1da1f2;
-      color: #fff;
-      font-size: 10px;
-      display: inline-grid;
-      place-items: center;
+      width: 16px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
     }
     .wa-sub { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -586,7 +583,7 @@
         <button id="btnBack" class="wa-back" type="button" title="Back" style="display:none;">&#8592;</button>
         <img src="/images/logo.jpg" alt="FreshPick Hub" class="wa-avatar" style="object-fit:cover;background:#ffffff;border:1px solid #e2e8f0;" />
         <div class="wa-title-wrap">
-          <div class="wa-title"><span id="hdrStoreName">FreshPick Hub</span> <span class="verified-dot">✓</span></div>
+          <div class="wa-title"><span id="hdrStoreName">FreshPick Hub</span> <span class="verified-dot" title="Verified Business"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 1.5l2.35 1.88 2.98-.35 1.24 2.75 2.75 1.24-.35 2.98L22.5 12l-1.53 2.5.35 2.98-2.75 1.24-1.24 2.75-2.98-.35L12 22.5l-2.35-1.88-2.98.35-1.24-2.75-2.75-1.24.35-2.98L1.5 12l1.53-2.5-.35-2.98 2.75-1.24 1.24-2.75 2.98.35L12 1.5z" fill="#00a884"/><path d="M9.5 12.4l1.8 1.8 3.6-4.1" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
           <div class="wa-sub" id="hdrTagline">Business Account</div>
         </div>
       </div>
