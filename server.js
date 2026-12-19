@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { INITIAL_STORE, DEFAULT_PACK_SIZES } = require('./data/seed');
 
@@ -23,11 +24,23 @@ if (fs.existsSync(envPath)) {
 
 const PORT = Number(process.env.PORT || 4100);
 const ADMIN_PIN = String(process.env.ADMIN_PIN || '1234');
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : __dirname.includes('hbuilds')
+    ? path.join(os.homedir(), 'freshpickhub-data')
+    : path.join(__dirname, 'data');
+const UPLOAD_DIR = __dirname.includes('hbuilds') || process.env.DATA_DIR
+  ? path.join(DATA_DIR, 'uploads')
+  : path.join(__dirname, 'public', 'uploads');
 const STORE_FILE = path.join(DATA_DIR, 'store.json');
 
 function loadStore() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  const legacyStore = path.join(__dirname, 'data', 'store.json');
+  if (!fs.existsSync(STORE_FILE) && legacyStore !== STORE_FILE && fs.existsSync(legacyStore)) {
+    fs.copyFileSync(legacyStore, STORE_FILE);
+  }
   if (!fs.existsSync(STORE_FILE)) {
     fs.writeFileSync(STORE_FILE, JSON.stringify(INITIAL_STORE, null, 2), 'utf8');
     return JSON.parse(JSON.stringify(INITIAL_STORE));
@@ -164,8 +177,10 @@ async function sendWhatsAppImage(toPhone, imagePathOrUrl, caption) {
   };
 
   if (imgStr.startsWith('/uploads/') || imgStr.startsWith('/images/')) {
-    const filePath = path.join(__dirname, 'public', imgStr.replace(/^\/+/, ''));
-    if (!fs.existsSync(filePath)) return { sent: false, reason: 'Local upload not found' };
+    const filePath = imgStr.startsWith('/uploads/')
+      ? [path.join(UPLOAD_DIR, path.basename(imgStr)), path.join(__dirname, 'public', imgStr.replace(/^\/+/, ''))].find((p) => fs.existsSync(p))
+      : path.join(__dirname, 'public', imgStr.replace(/^\/+/, ''));
+    if (!filePath || !fs.existsSync(filePath)) return { sent: false, reason: 'Local upload not found' };
     const ext = path.extname(filePath).toLowerCase();
     const mimeMap = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
     payload.mimetype = mimeMap[ext] || 'image/jpeg';
@@ -641,7 +656,6 @@ app.post('/api/webhook/whatsmsg', async (req, res) => {
   logBotEvent({ direction: 'inbound', phone: fromPhone, text: msgText });
   const linkRef = rawFrom.endsWith('@lid') ? rawFrom : normalizePhone(fromPhone);
   const bot = buildBotReply(msgText, linkRef);
-  const sent = await sendWhatsAppText(replyTarget, bot.reply);
 
   const imageResults = [];
   if (Array.isArray(bot.products) && bot.products.length > 0) {
@@ -659,6 +673,10 @@ app.post('/api/webhook/whatsmsg', async (req, res) => {
       imageResults.push({ productId: p.id, ...imgRes });
     }
   }
+
+  const anyImageSent = imageResults.some((r) => r.sent);
+  const skipDuplicateText = anyImageSent && bot.intent === 'product_search' && bot.products && bot.products.length <= 3;
+  const sent = skipDuplicateText ? { sent: true, skippedText: true } : await sendWhatsAppText(replyTarget, bot.reply);
 
   res.json({ ok: true, intent: bot.intent, reply: bot.reply, whatsapp: sent, images: imageResults });
 });
@@ -703,15 +721,14 @@ app.post('/api/admin/upload', requireAdminPin, (req, res) => {
   if (buf.length > 2 * 1024 * 1024) {
     return res.status(400).json({ error: 'Image must be 2MB or smaller.' });
   }
-  const uploadDir = path.join(__dirname, 'public', 'uploads');
-  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+  if (!fs.existsSync(UPLOAD_DIR)) fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   const safeBase = String(filename || 'product')
     .replace(/\.[^.]+$/, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'product';
   const outName = `${Date.now().toString(36)}-${safeBase}.${ext}`;
-  fs.writeFileSync(path.join(uploadDir, outName), buf);
+  fs.writeFileSync(path.join(UPLOAD_DIR, outName), buf);
   res.status(201).json({ url: `/uploads/${outName}` });
 });
 
@@ -901,6 +918,7 @@ app.post('/api/admin/whatsmsg-test', requireAdminPin, async (req, res) => {
   res.json(result);
 });
 
+app.use('/uploads', express.static(UPLOAD_DIR));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/admin', (req, res) => {
