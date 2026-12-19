@@ -593,9 +593,6 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
           <span id="cartCount" class="cart-badge">0</span>
         </button>
-        <a href="/admin" class="icon-pill" title="Admin Panel">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-        </a>
       </div>
     </header>
 
@@ -630,7 +627,17 @@
         riderMarker: null,
         routeCoords: null,
         trackPollTimer: null,
-        prefillPhone: new URLSearchParams(location.search).get('phone') || '',
+        prefillPhone: (() => {
+          const raw = (new URLSearchParams(location.search).get('phone') || '').replace(/\D/g, '');
+          return raw.length >= 10 && raw.length <= 13 ? raw : '';
+        })(),
+        replyChatId: (() => {
+          const p = new URLSearchParams(location.search);
+          const rt = p.get('replyTo');
+          if (rt) return rt;
+          const raw = (p.get('phone') || '').replace(/\D/g, '');
+          return raw.length > 13 ? `${raw}@lid` : '';
+        })(),
       };
 
       const mainEl = document.getElementById('mainView');
@@ -986,8 +993,8 @@
 
         mainEl.innerHTML = `<form id="checkoutForm" class="panel">
           <h3 style="margin:0 0 12px;">Delivery Information</h3>
-          <div class="field"><label>Your Name</label><input id="ckName" required placeholder="e.g. Aarav Sharma" /></div>
-          <div class="field"><label>WhatsApp / Phone Number</label><input id="ckPhone" required value="${esc(state.prefillPhone)}" placeholder="e.g. 919876543210" /></div>
+          <div class="field"><label>Your Name</label><input id="ckName" required placeholder="Enter your full name" /></div>
+          <div class="field"><label>WhatsApp / Phone Number</label><input id="ckPhone" type="tel" required value="${esc(state.prefillPhone)}" placeholder="10-digit mobile number" /></div>
           <div class="field"><label>Delivery Address</label><textarea id="ckAddress" rows="2" required placeholder="House/Flat No, Street, City, Pincode"></textarea></div>
           <div style="margin-bottom:14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1055,6 +1062,7 @@
               body: JSON.stringify({
                 customerName: document.getElementById('ckName').value,
                 phone: document.getElementById('ckPhone').value,
+                replyChatId: state.replyChatId || undefined,
                 address: document.getElementById('ckAddress').value,
                 lat: state.checkoutLat,
                 lng: state.checkoutLng,
@@ -1367,9 +1375,6 @@
           state.searchFilter = q;
           navigate('menu', false);
         } else {
-          // Preload sample order PH1042 so Track My Order works immediately for demo
-          const demoRes = await fetch('/api/orders/PH1042');
-          if (demoRes.ok) state.trackedOrder = (await demoRes.json()).order;
           render();
         }
       }

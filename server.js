@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { INITIAL_STORE, DEFAULT_PACK_SIZES } = require('./data/seed');
@@ -205,21 +206,26 @@ const ORDER_STATUS_META = {
   delivered: { label: 'Delivered', detail: 'Order delivered. Enjoy FreshPick Hub!' },
 };
 
-function buildBotReply(rawText, fromPhone) {
+function buildBotReply(rawText, fromRef) {
   const text = String(rawText || '').trim();
   const lower = text.toLowerCase();
   const cur = store.settings.currency || '₹';
   const baseUrl = (store.settings.publicUrl || `http://localhost:${PORT}`).replace(/\/+$/, '');
-  const storeLink = fromPhone ? `${baseUrl}/?phone=${encodeURIComponent(fromPhone)}` : baseUrl;
+  const refStr = String(fromRef || '').trim();
+  const storeLink = !refStr
+    ? baseUrl
+    : refStr.includes('@lid')
+      ? `${baseUrl}/?replyTo=${encodeURIComponent(refStr)}`
+      : `${baseUrl}/?phone=${encodeURIComponent(refStr)}`;
 
   // 1. Order tracking by #PHxxxx or track / 3
   const orderMatch = text.match(/#?(PH\d{3,8})/i);
   if (orderMatch || lower === '3' || lower.includes('track') || lower.includes('order status')) {
     const targetNo = orderMatch ? orderMatch[1].toUpperCase() : null;
-    const phoneNorm = normalizePhone(fromPhone);
+    const phoneNorm = refStr.includes('@') ? '' : normalizePhone(refStr);
     const order = targetNo
       ? store.orders.find((o) => o.orderNo.toUpperCase() === targetNo)
-      : store.orders.find((o) => normalizePhone(o.phone) === phoneNorm);
+      : store.orders.find((o) => (phoneNorm && normalizePhone(o.phone) === phoneNorm) || (refStr && o.replyChatId === refStr));
 
     if (!order) {
       return {
@@ -349,14 +355,66 @@ const SVG_PALETTES = {
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+const activeAdminTokens = new Map(); // token -> expiresAt
+const loginAttempts = new Map(); // ip -> { count, lockedUntil }
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+
+function timingSafeMatch(a, b) {
+  const ba = Buffer.from(String(a || ''), 'utf8');
+  const bb = Buffer.from(String(b || ''), 'utf8');
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+app.post('/api/admin/login', (req, res) => {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'local').split(',')[0].trim();
+  const now = Date.now();
+  const rec = loginAttempts.get(ip) || { count: 0, lockedUntil: 0 };
+  if (rec.lockedUntil > now) {
+    const mins = Math.ceil((rec.lockedUntil - now) / 60000);
+    return res.status(429).json({ error: `Too many failed attempts. Try again in ${mins} min.` });
+  }
+  const pin = String(req.body?.pin || '');
+  if (!timingSafeMatch(pin, ADMIN_PIN)) {
+    rec.count += 1;
+    if (rec.count >= 5) {
+      rec.lockedUntil = now + 10 * 60 * 1000;
+      rec.count = 0;
+    }
+    loginAttempts.set(ip, rec);
+    return res.status(401).json({ error: 'Invalid Admin PIN.' });
+  }
+  loginAttempts.delete(ip);
+  const token = crypto.randomBytes(32).toString('hex');
+  activeAdminTokens.set(token, now + TOKEN_TTL_MS);
+  res.json({ token, expiresInMs: TOKEN_TTL_MS });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  const token = String(req.headers['x-admin-token'] || '');
+  if (token) activeAdminTokens.delete(token);
+  res.json({ loggedOut: true });
+});
 
 function requireAdminPin(req, res, next) {
   if (!ADMIN_PIN) return next();
-  const pin = req.headers['x-admin-pin'] || req.query.pin;
-  if (String(pin || '') !== ADMIN_PIN) {
-    return res.status(401).json({ error: 'Invalid Admin PIN' });
+  const token = String(req.headers['x-admin-token'] || '');
+  if (token) {
+    const exp = activeAdminTokens.get(token);
+    if (exp && exp > Date.now()) return next();
+    if (exp) activeAdminTokens.delete(token);
+    return res.status(401).json({ error: 'Session expired. Please login again.' });
   }
-  next();
+  const pin = String(req.headers['x-admin-pin'] || '');
+  if (pin && timingSafeMatch(pin, ADMIN_PIN)) return next();
+  return res.status(401).json({ error: 'Unauthorized. Please login.' });
 }
 
 // Product SVG artwork endpoint
@@ -412,7 +470,7 @@ app.post('/api/chat', (req, res) => {
 
 // Create Order + Auto WhatsApp Confirmation
 app.post('/api/orders', async (req, res) => {
-  const { customerName, phone, address, paymentMethod, note, items, lat, lng } = req.body || {};
+  const { customerName, phone, address, paymentMethod, note, items, lat, lng, replyChatId } = req.body || {};
   if (!customerName || !phone || !address || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'Name, phone, delivery address, and at least 1 item are required.' });
   }
@@ -462,6 +520,7 @@ app.post('/api/orders', async (req, res) => {
     orderNo,
     customerName: String(customerName).trim(),
     phone: cleanPhone,
+    replyChatId: replyChatId ? String(replyChatId).trim() : null,
     address: String(address).trim(),
     paymentMethod: paymentMethod === 'online' ? 'online' : 'cod',
     note: String(note || '').trim(),
@@ -499,7 +558,8 @@ app.post('/api/orders', async (req, res) => {
     `Est. Delivery: ${store.settings.estimatedDelivery}\n\n` +
     `Track Live Order:\n${baseUrl}/?track=${encodeURIComponent(order.orderNo)}`;
 
-  const waResult = await sendWhatsAppText(cleanPhone, waMsg);
+  const waTarget = order.replyChatId || cleanPhone;
+  const waResult = await sendWhatsAppText(waTarget, waMsg);
   if (store.settings.adminWhatsapp) {
     await sendWhatsAppText(
       store.settings.adminWhatsapp,
@@ -546,21 +606,22 @@ app.post('/api/webhook/whatsmsg', async (req, res) => {
   }
 
   logBotEvent({ direction: 'inbound', phone: fromPhone, text: msgText });
-  const normPhone = rawFrom.endsWith('@lid') ? fromPhone : normalizePhone(fromPhone);
-  const bot = buildBotReply(msgText, normPhone);
+  const linkRef = rawFrom.endsWith('@lid') ? rawFrom : normalizePhone(fromPhone);
+  const bot = buildBotReply(msgText, linkRef);
   const sent = await sendWhatsAppText(replyTarget, bot.reply);
 
   const imageResults = [];
   if (Array.isArray(bot.products) && bot.products.length > 0) {
     const cur = store.settings.currency || '₹';
     const baseUrl = (store.settings.publicUrl || `http://localhost:${PORT}`).replace(/\/+$/, '');
+    const qParam = linkRef.includes('@lid') ? `replyTo=${encodeURIComponent(linkRef)}` : `phone=${encodeURIComponent(linkRef)}`;
     for (const p of bot.products.slice(0, 3)) {
       if (!p.image || String(p.image).toLowerCase().endsWith('.svg')) continue;
       const cap =
         `*${p.name}*\n` +
         `${cur}${p.basePrice} / 100g${p.offerText ? ' · ' + p.offerText : ''}\n` +
         `${p.description || ''}\n\n` +
-        `Order in Store:\n${baseUrl}/?phone=${encodeURIComponent(normPhone)}&q=${encodeURIComponent(p.name)}`;
+        `Order in Store:\n${baseUrl}/?${qParam}&q=${encodeURIComponent(p.name)}`;
       const imgRes = await sendWhatsAppImage(replyTarget, p.image, cap);
       imageResults.push({ productId: p.id, ...imgRes });
     }
@@ -779,7 +840,7 @@ app.patch('/api/admin/orders/:orderNo/status', requireAdminPin, async (req, res)
     `${ORDER_STATUS_META[status].detail}\n\n` +
     `Track Live: ${baseUrl}/?track=${encodeURIComponent(order.orderNo)}`;
 
-  const whatsapp = await sendWhatsAppText(order.phone, waText);
+  const whatsapp = await sendWhatsAppText(order.replyChatId || order.phone, waText);
   res.json({ order, whatsapp });
 });
 

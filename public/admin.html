@@ -477,7 +477,7 @@
         </div>
       </div>
       <form id="pinForm">
-        <div class="field"><label>Admin PIN (default: 1234)</label><input id="pinInput" type="password" value="1234" required /></div>
+        <div class="field"><label>Admin PIN</label><input id="pinInput" type="password" placeholder="Enter Admin PIN" autocomplete="current-password" required /></div>
         <div id="pinErr" style="color:#dc2626;font-size:0.82rem;margin-bottom:10px;"></div>
         <button class="btn-black" type="submit" style="width:100%;padding:11px;">Unlock Dashboard</button>
       </form>
@@ -520,6 +520,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           <span>Open Storefront ↗</span>
         </a>
+        <button id="btnLogout" class="nav-item" type="button" style="color:#dc2626;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </button>
         <div class="profile-chip">
           <div class="avatar-dot">FH</div>
           <div style="min-width:0;">
@@ -856,17 +860,30 @@
 
   <script>
     (function () {
-      let pin = sessionStorage.getItem('ph_admin_pin') || '';
+      let token = sessionStorage.getItem('ph_admin_token') || '';
       let data = null;
 
       function esc(s) {
         return String(s == null ? '' : s).replace(/[&"'<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', "'": '&#39;', '<': '&lt;', '>': '&gt;' })[c]);
       }
 
+      function clearSession() {
+        token = '';
+        data = null;
+        sessionStorage.removeItem('ph_admin_token');
+        document.getElementById('adminShell').style.display = 'none';
+        document.getElementById('loginGate').style.display = 'grid';
+        document.getElementById('pinInput').value = '';
+      }
+
       async function api(url, opts) {
-        return fetch(url, Object.assign({}, opts, {
-          headers: Object.assign({ 'Content-Type': 'application/json', 'x-admin-pin': pin }, (opts && opts.headers) || {}),
+        const res = await fetch(url, Object.assign({}, opts, {
+          headers: Object.assign({ 'Content-Type': 'application/json', 'x-admin-token': token }, (opts && opts.headers) || {}),
         }));
+        if (res.status === 401 && url !== '/api/admin/login') {
+          clearSession();
+        }
+        return res;
       }
 
       function switchTab(t) {
@@ -1317,13 +1334,27 @@
 
       document.getElementById('pinForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        pin = document.getElementById('pinInput').value.trim();
-        const ok = await loadAll();
-        if (!ok) {
-          document.getElementById('pinErr').textContent = 'Wrong Admin PIN.';
+        const errEl = document.getElementById('pinErr');
+        errEl.textContent = '';
+        const enteredPin = document.getElementById('pinInput').value.trim();
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: enteredPin }),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || !d.token) {
+          errEl.textContent = d.error || 'Wrong Admin PIN.';
           return;
         }
-        sessionStorage.setItem('ph_admin_pin', pin);
+        token = d.token;
+        sessionStorage.setItem('ph_admin_token', token);
+        await loadAll();
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', async () => {
+        try { await api('/api/admin/logout', { method: 'POST' }); } catch {}
+        clearSession();
       });
 
       document.getElementById('refreshAll').addEventListener('click', loadAll);
@@ -1563,7 +1594,7 @@
         document.getElementById('simReply').textContent = `[Intent: ${d.intent}]\n\n${d.reply}`;
       });
 
-      if (pin) loadAll();
+      if (token) loadAll();
     })();
   </script>
 </body>
