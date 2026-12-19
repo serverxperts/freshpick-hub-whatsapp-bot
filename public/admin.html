@@ -1,0 +1,1570 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreshPick Hub — Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #f3f4f6;
+      --shell: #fafafa;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --soft-text: #9ca3af;
+      --border: rgba(17, 24, 39, 0.06);
+      --coral: #f47c48;
+      --coral-soft: #ffedd5;
+      --mint-bg: linear-gradient(135deg, #d8f8b8 0%, #eefce0 100%);
+      --peach-bg: linear-gradient(135deg, #f9d5c8 0%, #fdece6 100%);
+      --shadow-sm: 0 2px 10px rgba(17, 24, 39, 0.03);
+      --shadow-md: 0 10px 30px rgba(17, 24, 39, 0.05);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+    .greeting, .brief-title, #goalPct, #revTotal, #kpiOrders, #kpiProducts, h2, h3 {
+      font-family: 'Outfit', 'Inter', sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes growBar {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    /* Login Gate */
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow-md);
+      animation: fadeUp 0.45s var(--ease) both;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      max-width: 1480px;
+      margin: 0 auto;
+      background: var(--shell);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 232px;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      padding: 22px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+      transition: transform 0.3s var(--ease);
+      z-index: 30;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 10px 22px;
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: #111827;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s var(--ease);
+      text-decoration: none;
+    }
+    .nav-item:hover { color: var(--ink); background: #f9fafb; }
+    .nav-item.active {
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 2px 10px rgba(17, 24, 39, 0.06);
+    }
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      left: -14px;
+      top: 9px;
+      bottom: 9px;
+      width: 3px;
+      border-radius: 999px;
+      background: #111827;
+    }
+    .sidebar-foot {
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .profile-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: #f9fafb;
+    }
+    .avatar-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #111827, #374151);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 28px 36px;
+    }
+    .topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      animation: fadeUp 0.4s var(--ease) both;
+    }
+    .date-sub { font-size: 0.78rem; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+    .greeting { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
+    .top-tools { display: flex; align-items: center; gap: 10px; }
+    .search-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow-sm);
+      width: 268px;
+    }
+    .search-pill input {
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.83rem;
+      width: 100%;
+      color: var(--ink);
+    }
+    .kbd {
+      font-size: 0.7rem;
+      color: var(--soft-text);
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .circle-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      text-decoration: none;
+      color: var(--ink);
+    }
+    .notif-dot {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--coral);
+    }
+    .mob-menu-btn {
+      display: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 10px;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+
+    /* Bento Grid */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .bento-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+      animation: fadeUp 0.5s var(--ease) both;
+    }
+    .bento-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .col-8 { grid-column: span 8; }
+    .col-4 { grid-column: span 4; }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-12 { grid-column: span 12; }
+
+    .eyebrow {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--soft-text);
+    }
+    .brief-title {
+      font-size: 1.55rem;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.24;
+      margin: 18px 0 10px;
+      color: #111827;
+    }
+    .brief-dot-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .brief-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s;
+    }
+    .brief-link:hover { opacity: 0.7; }
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill-tag.mint { background: #dcfce7; color: #15803d; }
+    .pill-tag.coral { background: #ffedd5; color: #c2410c; }
+
+    /* Bar Chart */
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      align-items: end;
+      gap: 8px;
+      height: 145px;
+      padding-top: 16px;
+      margin-top: 10px;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .bar-fill {
+      width: 100%;
+      border-radius: 8px 8px 4px 4px;
+      background: linear-gradient(180deg, #f9814c 0%, #f46d38 100%);
+      transform-origin: bottom;
+      animation: growBar 0.7s var(--ease) both;
+      transition: filter 0.2s, transform 0.2s;
+      cursor: pointer;
+    }
+    .bar-fill:hover { filter: brightness(1.08); transform: scaleY(1.04); }
+    .bar-lbl { font-size: 0.66rem; color: var(--soft-text); font-weight: 600; }
+
+    .seg-toggle {
+      display: inline-flex;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active { background: #ffffff; color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+
+    /* Sub-grid inside col-5 */
+    .mini-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .mint-card { background: var(--mint-bg); border-color: rgba(22, 163, 74, 0.14); }
+    .peach-card { background: var(--peach-bg); border-color: rgba(244, 124, 72, 0.18); }
+    .arrow-chip {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      color: var(--ink);
+      cursor: pointer;
+      border: none;
+    }
+
+    /* Buttons & Inputs */
+    .btn-black {
+      border: none;
+      border-radius: 999px;
+      background: #111827;
+      color: #ffffff;
+      padding: 9px 16px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .btn-black:hover { background: #1f2937; transform: translateY(-1px); }
+    .btn-soft {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f9fafb;
+      color: var(--ink);
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-danger {
+      border: none;
+      border-radius: 9px;
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      border: 1px solid rgba(17, 24, 39, 0.12);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      font-family: inherit;
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #111827; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--soft-text); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .code-pill { background: #f3f4f6; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; font-family: monospace; font-size: 0.82rem; word-break: break-all; }
+
+    @media (max-width: 1024px) {
+      .col-8, .col-4, .col-7, .col-5, .col-6 { grid-column: span 12; }
+    }
+    @media (max-width: 780px) {
+      .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); box-shadow: var(--shadow-md); }
+      .sidebar.open { transform: translateX(0); }
+      .mob-menu-btn { display: inline-flex; }
+      .main-area { padding: 18px 14px; }
+      .search-pill { width: 170px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN GATE -->
+  <div id="loginGate" class="login-wrap">
+    <div class="login-card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+        <div class="brand-badge">FH</div>
+        <div>
+          <div style="font-weight:800;font-size:1.05rem;">FreshPick Hub</div>
+          <div style="font-size:0.76rem;color:var(--muted);">Workspace Admin Access</div>
+        </div>
+      </div>
+      <form id="pinForm">
+        <div class="field"><label>Admin PIN (default: 1234)</label><input id="pinInput" type="password" value="1234" required /></div>
+        <div id="pinErr" style="color:#dc2626;font-size:0.82rem;margin-bottom:10px;"></div>
+        <button class="btn-black" type="submit" style="width:100%;padding:11px;">Unlock Dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN SHELL -->
+  <div id="adminShell" class="app-shell" style="display:none;">
+    <aside id="sidebar" class="sidebar">
+      <div>
+        <div class="brand-row">
+          <div class="brand-badge">FH</div>
+          <span>FreshPick Hub</span>
+        </div>
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="overview" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Overview</span>
+          </button>
+          <button class="nav-item" data-tab="orders" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            <span>Orders &amp; Tracking</span>
+          </button>
+          <button class="nav-item" data-tab="products" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            <span>Catalog &amp; Offers</span>
+          </button>
+          <button class="nav-item" data-tab="bot" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
+            <span>Bot Simulator</span>
+          </button>
+        </nav>
+      </div>
+      <div class="sidebar-foot">
+        <button class="nav-item" data-tab="settings" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Settings &amp; API</span>
+        </button>
+        <a href="/" class="nav-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Open Storefront ↗</span>
+        </a>
+        <div class="profile-chip">
+          <div class="avatar-dot">FH</div>
+          <div style="min-width:0;">
+            <div style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">FreshPick Admin</div>
+            <div style="font-size:0.7rem;color:var(--muted);">Motihari Hub</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button id="mobMenuBtn" class="mob-menu-btn" type="button">☰</button>
+          <div>
+            <div class="date-sub" id="todayDateLabel">Saturday, 19 December</div>
+            <h1 class="greeting" id="greetingTitle">Good afternoon, FreshPick Hub</h1>
+          </div>
+        </div>
+        <div class="top-tools">
+          <div class="search-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="globalSearch" type="text" placeholder="Search orders, products..." />
+            <span class="kbd">⌘K</span>
+          </div>
+          <button class="circle-icon-btn" id="refreshAll" title="Refresh Data" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          </button>
+          <button class="circle-icon-btn" data-jump="orders" title="Orders" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="notif-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- TAB: OVERVIEW BENTO -->
+      <section id="tab-overview" class="tab-panel">
+        <div class="bento-grid">
+          <!-- Row 1 -->
+          <div class="bento-card col-8" style="animation-delay:0.04s;padding:24px 26px;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div style="display:flex;align-items:center;gap:11px;">
+                <span style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#fb8152,#f46a38);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(244,106,56,0.28);">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2z"/></svg>
+                </span>
+                <div>
+                  <div class="eyebrow">DAILY BRIEF</div>
+                  <div style="font-size:0.75rem;color:var(--soft-text);">Updated live from WhatsApp Store</div>
+                </div>
+              </div>
+              <div class="brief-dot-row">
+                <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:#f47c48;"></span><span id="briefActiveCount">0 active orders</span></span>
+                <span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:6px;height:6px;border-radius:999px;background:#9ca3af;"></span><span id="briefCatalogCount">12 products</span></span>
+              </div>
+            </div>
+            <h2 class="brief-title" id="briefHeadline">Your FreshPick Hub store is live and ready for orders.</h2>
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:4px;">
+              <span style="font-size:0.82rem;color:var(--muted);line-height:1.45;max-width:460px;" id="briefSub">Dehydrated Fruits, Vegetable Powders &amp; Fruit Powders · Motihari Hub</span>
+              <button class="brief-link" data-jump="orders" type="button">Open orders →</button>
+            </div>
+          </div>
+
+          <div class="bento-card col-4" style="animation-delay:0.08s;">
+            <div class="eyebrow">FULFILLMENT GOAL</div>
+            <div style="font-size:0.94rem;font-weight:700;margin-top:4px;">Delivery Completion</div>
+            <div style="font-size:2.4rem;font-weight:800;letter-spacing:-0.04em;margin:12px 0 10px;" id="goalPct">0<span style="font-size:1.1rem;font-weight:600;color:var(--muted);">%</span></div>
+            <div style="height:6px;background:#f3f4f6;border-radius:999px;overflow:hidden;margin-bottom:14px;">
+              <div id="goalBar" style="height:100%;width:0%;background:#111827;border-radius:999px;transition:width 0.7s var(--ease);"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:0.76rem;color:var(--muted);" id="goalSub">0 of 0 delivered</span>
+              <span class="pill-tag mint" id="goalPill">No orders</span>
+            </div>
+          </div>
+
+          <!-- Row 2 -->
+          <div class="bento-card col-7" style="animation-delay:0.12s;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div class="eyebrow">PERFORMANCE</div>
+                <div style="font-size:0.95rem;font-weight:700;margin-top:2px;">Revenue overview</div>
+              </div>
+              <div class="seg-toggle">
+                <button class="seg-btn active" type="button">Week</button>
+                <button class="seg-btn" type="button">Month</button>
+                <button class="seg-btn" type="button">Year</button>
+              </div>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:10px;margin-top:10px;">
+              <div style="font-size:1.95rem;font-weight:800;letter-spacing:-0.03em;" id="revTotal">₹0</div>
+              <span class="pill-tag mint" id="revBadge">0 orders</span>
+            </div>
+            <div class="chart-bars" id="revChart"></div>
+          </div>
+
+          <div class="col-5" style="display:flex;flex-direction:column;gap:16px;">
+            <div class="mini-bento">
+              <div class="bento-card mint-card" style="animation-delay:0.16s;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="eyebrow" style="color:#166534;">LIVE ORDERS</span>
+                  <button class="arrow-chip" data-jump="orders" type="button">→</button>
+                </div>
+                <div style="position:relative;width:88px;height:88px;margin:10px auto 4px;display:grid;place-items:center;">
+                  <svg width="88" height="88" viewBox="0 0 88 88" style="transform:rotate(-90deg);">
+                    <circle cx="44" cy="44" r="36" fill="none" stroke="rgba(22,163,74,0.18)" stroke-width="7"/>
+                    <circle id="ordersRing" cx="44" cy="44" r="36" fill="none" stroke="#16a34a" stroke-width="7" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226"/>
+                  </svg>
+                  <div style="position:absolute;font-size:1.55rem;font-weight:800;" id="kpiOrders">0</div>
+                </div>
+                <div style="text-align:center;font-size:0.74rem;color:#166534;font-weight:600;" id="kpiOrdersSub">Active in pipeline</div>
+              </div>
+
+              <div class="bento-card peach-card" style="animation-delay:0.20s;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="eyebrow" style="color:#9a3412;">CATALOG</span>
+                  <button class="arrow-chip" data-jump="products" type="button">→</button>
+                </div>
+                <div style="font-size:2.1rem;font-weight:800;letter-spacing:-0.04em;margin:18px 0 6px;" id="kpiProducts">0</div>
+                <div style="font-size:0.75rem;color:#9a3412;font-weight:600;" id="kpiCatsSub">0 categories live</div>
+              </div>
+            </div>
+
+            <div class="bento-card" style="animation-delay:0.24s;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="eyebrow">WHATSMSG SYNC</span>
+                <span class="pill-tag mint" id="waStatusPill"><span style="width:7px;height:7px;border-radius:999px;background:#16a34a;animation:pulseDot 1.5s infinite;"></span> Ready</span>
+              </div>
+              <div style="font-size:1rem;font-weight:700;margin:8px 0 6px;">Automated WhatsApp Bot</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;color:var(--muted);">
+                <span id="waSubInfo">0 bot events logged</span>
+                <button class="btn-soft" data-jump="settings" type="button">Configure →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3 -->
+          <div class="bento-card col-4" style="animation-delay:0.28s;">
+            <div class="eyebrow">LIVE FEED</div>
+            <div style="font-size:1rem;font-weight:700;margin:4px 0 12px;">Recent activity</div>
+            <div id="recentFeed" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+
+          <div class="bento-card col-8" style="animation-delay:0.32s;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div>
+                <div style="font-size:1.02rem;font-weight:700;">Today's orders</div>
+                <div style="font-size:0.76rem;color:var(--muted);">Quick status &amp; live Blinkit-style rider control</div>
+              </div>
+              <button class="btn-black" data-jump="products" type="button">+ Add Product</button>
+            </div>
+            <div id="overviewOrdersList" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ORDERS -->
+      <section id="tab-orders" class="tab-panel" style="display:none;">
+        <div class="bento-card" style="overflow-x:auto;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <h3 style="margin:0;">Customer Orders &amp; Live Tracking</h3>
+              <div style="font-size:0.78rem;color:var(--muted);">Slide rider progress or update status to notify customers on WhatsApp</div>
+            </div>
+            <div id="ordersActionMsg" style="font-size:0.8rem;font-weight:600;"></div>
+          </div>
+          <table>
+            <thead><tr><th>Order #</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Update &amp; Live Rider</th></tr></thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: PRODUCTS & CATEGORIES -->
+      <section id="tab-products" class="tab-panel" style="display:none;">
+        <div class="bento-card" style="margin-bottom:16px;">
+          <h3 id="catFormTitle" style="margin:0 0 12px;">Manage Categories</h3>
+          <form id="catForm" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;">
+            <input type="hidden" id="catEditId" />
+            <div class="field" style="flex:1;min-width:200px;margin-bottom:0;"><label>Category Name</label><input id="catName" required placeholder="e.g. Dry Fruits &amp; Nuts" /></div>
+            <div class="field" style="width:110px;margin-bottom:0;"><label>Sort Order</label><input id="catOrder" type="number" value="1" /></div>
+            <button class="btn-black" id="catSubmitBtn" type="submit">+ Add Category</button>
+            <button class="btn-soft" id="catCancelBtn" type="button" style="display:none;">Cancel</button>
+          </form>
+          <div id="catMsg" style="font-size:0.82rem;margin-bottom:10px;"></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Category</th><th>ID</th><th>Order</th><th>Products</th><th>Action</th></tr></thead>
+              <tbody id="catsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bento-card" id="prodFormCard" style="margin-bottom:16px;">
+          <h3 id="prodFormTitle" style="margin:0 0 14px;">Add New Product</h3>
+          <form id="addProdForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+            <input type="hidden" id="pEditId" />
+            <div class="field"><label>Category</label>
+              <select id="pCat"></select>
+            </div>
+            <div class="field"><label>Product Name</label><input id="pName" required placeholder="e.g. Dehydrated Kiwi Slices" /></div>
+            <div class="field"><label>100g Price (₹)</label><input id="pPrice" type="number" required placeholder="180" /></div>
+            <div class="field"><label>MRP (₹)</label><input id="pMrp" type="number" placeholder="220" /></div>
+            <div class="field"><label>Offer Badge (optional)</label><input id="pOffer" placeholder="e.g. 15% OFF" /></div>
+            <div class="field" style="grid-column:1/-1;">
+              <label>Pack Weight Prices (₹) <span style="font-weight:500;color:var(--soft-text);">— Leave auto or enter exact price per pack</span></label>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
+                <div><span style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;">100g (Base)</span><input id="pPrice100View" type="number" readonly style="background:#f3f4f6;color:var(--muted);" placeholder="Auto" /></div>
+                <div><span style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;">250g Price (₹)</span><input id="pPrice250" type="number" placeholder="Auto (×2.3)" /></div>
+                <div><span style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;">500g Price (₹)</span><input id="pPrice500" type="number" placeholder="Auto (×4.2)" /></div>
+                <div><span style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;">1kg Price (₹)</span><input id="pPrice1kg" type="number" placeholder="Auto (×7.8)" /></div>
+              </div>
+            </div>
+            <div class="field" style="grid-column:1/-1;">
+              <label>Product Image <span style="font-weight:500;color:var(--soft-text);">— Recommended: 800 × 500 px (16:10) · JPG, PNG, WebP or SVG · Max 2 MB</span></label>
+              <input type="hidden" id="pImage" />
+              <input id="pFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none;" />
+              <div id="pDropzone" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 16px;border:1.5px dashed rgba(17,24,39,0.16);border-radius:16px;background:#fafafa;cursor:pointer;transition:all 0.2s ease;">
+                <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+                  <img id="pImgPreview" src="/images/df-mango.svg" alt="Preview" style="width:96px;height:60px;object-fit:cover;border-radius:10px;border:1px solid var(--border);background:#fff;flex-shrink:0;" />
+                  <div style="min-width:0;">
+                    <div style="font-size:0.86rem;font-weight:600;color:var(--ink);">Drop image here or click to browse</div>
+                    <div id="pUploadStatus" style="font-size:0.76rem;color:var(--muted);margin-top:3px;">Current image loaded</div>
+                  </div>
+                </div>
+                <button type="button" id="pUploadBtn" class="btn-soft" style="display:inline-flex;align-items:center;gap:7px;background:#ffffff;padding:8px 14px;border-radius:999px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Upload Image
+                </button>
+              </div>
+            </div>
+            <div class="field" style="grid-column:1/-1;"><label>Description</label><input id="pDesc" placeholder="Short description of the product" /></div>
+            <div style="grid-column:1/-1;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+              <label style="font-size:0.84rem;font-weight:600;"><input type="checkbox" id="pPopular" /> Popular</label>
+              <label style="font-size:0.84rem;font-weight:600;"><input type="checkbox" id="pIsOffer" /> Show in Offers</label>
+              <label style="font-size:0.84rem;font-weight:600;"><input type="checkbox" id="pInStock" checked /> In Stock</label>
+              <button class="btn-black" id="prodSubmitBtn" type="submit">+ Add Product</button>
+              <button class="btn-soft" id="prodCancelBtn" type="button" style="display:none;">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bento-card" style="overflow-x:auto;">
+          <h3 style="margin:0 0 12px;">Catalog Products</h3>
+          <table>
+            <thead><tr><th>Product</th><th>Category</th><th>100g Price</th><th>Flags</th><th>Action</th></tr></thead>
+            <tbody id="productsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="tab-settings" class="tab-panel" style="display:none;">
+        <div class="bento-card" style="margin-bottom:16px;">
+          <h3 style="margin:0 0 8px;">WhatsMsg Webhook URL</h3>
+          <p style="margin:0 0 10px;color:var(--muted);font-size:0.84rem;">Paste this URL in your <strong>whatsmsg.in</strong> Portal → Webhooks (<code>message.received</code> event):</p>
+          <div class="code-pill" id="webhookUrlBox"></div>
+        </div>
+
+        <div class="bento-card" style="margin-bottom:16px;">
+          <h3 style="margin:0 0 14px;">Store &amp; WhatsMsg API Settings</h3>
+          <form id="settingsForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+            <div class="field"><label>Store Name</label><input id="sStoreName" /></div>
+            <div class="field"><label>Tagline</label><input id="sTagline" /></div>
+            <div class="field"><label>Public Store URL</label><input id="sPublicUrl" placeholder="https://shop.yourdomain.com" /></div>
+            <div class="field"><label>Estimated Delivery</label><input id="sEstDelivery" placeholder="2 - 4 Days" /></div>
+            <div class="field"><label>Delivery Fee (₹)</label><input id="sFee" type="number" /></div>
+            <div class="field"><label>Free Delivery Above (₹)</label><input id="sFreeAbove" type="number" /></div>
+            <div class="field" style="grid-column:1/-1;">
+              <label>Default Pack Weight Multipliers <span class="pill-tag mint" style="margin-left:6px;">Server-side price verification active</span></label>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
+                <div><span style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;">100g Multiplier</span><input id="sMult100" type="number" step="0.1" value="1" /></div>
+                <div><span style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;">250g Multiplier</span><input id="sMult250" type="number" step="0.1" value="2.3" /></div>
+                <div><span style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;">500g Multiplier</span><input id="sMult500" type="number" step="0.1" value="4.2" /></div>
+                <div><span style="font-size:0.72rem;color:var(--muted);display:block;margin-bottom:3px;">1kg Multiplier</span><input id="sMult1kg" type="number" step="0.1" value="7.8" /></div>
+              </div>
+            </div>
+            <div class="field"><label>UPI ID (optional)</label><input id="sUpiId" placeholder="yourname@upi" /></div>
+            <div class="field"><label>Admin Alert WhatsApp</label><input id="sAdminWa" placeholder="919876543210" /></div>
+            <div class="field"><label>WhatsMsg Base URL</label><input id="sWaBase" placeholder="https://whatsmsg.in" /></div>
+            <div class="field"><label>WhatsMsg Session ID</label><input id="sWaSession" placeholder="Your Device Session UUID" /></div>
+            <div class="field"><label>Store Latitude (for Live Map)</label><input id="sStoreLat" type="number" step="0.000001" placeholder="26.6422345" /></div>
+            <div class="field"><label>Store Longitude (for Live Map)</label><input id="sStoreLng" type="number" step="0.000001" placeholder="84.9121522" /></div>
+            <div class="field" style="grid-column:1/-1;"><label>WhatsMsg API Key (x-api-key)</label><input id="sWaKey" type="password" placeholder="Paste your WhatsMsg API Key" /></div>
+            <div class="field" style="grid-column:1/-1;"><label>Bot Welcome Message</label><textarea id="sWelcome" rows="3"></textarea></div>
+            <div style="grid-column:1/-1;"><button class="btn-black" type="submit">Save Settings</button> <span id="settingsMsg" style="margin-left:10px;font-size:0.84rem;"></span></div>
+          </form>
+        </div>
+
+        <div class="bento-card" style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">Packaging Add-ons</h3>
+              <div style="font-size:0.78rem;color:var(--muted);">Customers can choose these options on every product page (verified server-side)</div>
+            </div>
+            <button type="button" class="btn-soft" id="btnAddAddonRow">+ Add Option</button>
+          </div>
+          <div id="addonsEditorList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;"></div>
+          <button type="button" class="btn-black" id="btnSaveAddons">Save Packaging Add-ons</button>
+          <span id="addonsMsg" style="margin-left:10px;font-size:0.84rem;"></span>
+        </div>
+
+        <div class="bento-card">
+          <h3 style="margin:0 0 12px;">Send Test WhatsApp Message</h3>
+          <form id="waTestForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+            <div class="field"><label>Recipient Phone</label><input id="tPhone" placeholder="919876543210" required /></div>
+            <div class="field"><label>Message</label><input id="tText" value="Hello from FreshPick Hub WhatsApp Bot!" required /></div>
+            <div style="grid-column:1/-1;"><button class="btn-black" type="submit">Send Test Message</button> <span id="waTestMsg" style="margin-left:10px;font-size:0.84rem;"></span></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB: BOT SIMULATOR -->
+      <section id="tab-bot" class="tab-panel" style="display:none;">
+        <div class="bento-card" style="margin-bottom:16px;">
+          <h3 style="margin:0 0 12px;">WhatsApp Bot Simulator</h3>
+          <form id="botSimForm" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <input id="simPhone" value="919876543210" style="width:160px;border:1px solid rgba(17,24,39,0.12);border-radius:12px;padding:10px;" />
+            <input id="simMsg" placeholder="Try: hi, under 180, beetroot, offers, track #PH1042" style="flex:1;min-width:220px;border:1px solid rgba(17,24,39,0.12);border-radius:12px;padding:10px;" required />
+            <button class="btn-black" type="submit">Simulate Reply</button>
+          </form>
+          <pre id="simReply" style="background:#111827;color:#f3f4f6;padding:14px;border-radius:14px;white-space:pre-wrap;font-size:0.84rem;margin:0;">Bot reply preview will appear here...</pre>
+        </div>
+
+        <div class="bento-card" style="overflow-x:auto;">
+          <h3 style="margin:0 0 12px;">Recent Bot &amp; Webhook Logs</h3>
+          <table>
+            <thead><tr><th>Time</th><th>Direction</th><th>Phone</th><th>Message / Status</th></tr></thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      let pin = sessionStorage.getItem('ph_admin_pin') || '';
+      let data = null;
+
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&"'<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', "'": '&#39;', '<': '&lt;', '>': '&gt;' })[c]);
+      }
+
+      async function api(url, opts) {
+        return fetch(url, Object.assign({}, opts, {
+          headers: Object.assign({ 'Content-Type': 'application/json', 'x-admin-pin': pin }, (opts && opts.headers) || {}),
+        }));
+      }
+
+      function switchTab(t) {
+        document.querySelectorAll('.nav-item[data-tab]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === t));
+        document.querySelectorAll('.tab-panel').forEach((p) => { p.style.display = p.id === 'tab-' + t ? 'block' : 'none'; });
+        document.getElementById('sidebar').classList.remove('open');
+      }
+
+      document.querySelectorAll('.nav-item[data-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+      document.querySelectorAll('[data-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-jump')));
+      });
+      document.getElementById('mobMenuBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('open');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          document.getElementById('globalSearch').focus();
+        }
+      });
+
+      document.getElementById('todayDateLabel').textContent = new Date().toLocaleDateString('en-US', {
+        weekday: 'long', day: 'numeric', month: 'long',
+      });
+
+      async function loadAll() {
+        const res = await api('/api/admin/overview');
+        if (!res.ok) return false;
+        data = await res.json();
+        document.getElementById('loginGate').style.display = 'none';
+        document.getElementById('adminShell').style.display = 'flex';
+        renderOverview();
+        renderOrders();
+        renderProducts();
+        renderSettings();
+        renderLogs();
+        return true;
+      }
+
+      function renderOverview() {
+        const orders = data.orders || [];
+        const products = data.products || [];
+        const cats = data.categories || [];
+        const logs = data.botLogs || [];
+        const totalRev = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+        const delivered = orders.filter((o) => o.status === 'delivered').length;
+        const activeOrders = orders.filter((o) => o.status !== 'delivered').length;
+        const pct = orders.length ? Math.round((delivered / orders.length) * 100) : 0;
+
+        document.getElementById('greetingTitle').textContent = 'Good day, ' + (data.settings?.storeName || 'FreshPick Hub');
+        document.getElementById('briefActiveCount').textContent = activeOrders + (activeOrders === 1 ? ' active order' : ' active orders');
+        document.getElementById('briefCatalogCount').textContent = products.length + ' products';
+        document.getElementById('briefHeadline').textContent = activeOrders > 0
+          ? `${activeOrders} active ${activeOrders === 1 ? 'order needs' : 'orders need'} attention today.`
+          : `${orders.length} orders fulfilled across ${products.length} natural packs.`;
+        document.getElementById('briefSub').textContent = `${data.settings?.tagline || 'Natural Store'} · ${cats.map((c) => c.name).join(', ')}`;
+        document.getElementById('goalPct').innerHTML = `${pct}<span style="font-size:1.1rem;font-weight:600;color:var(--muted);">%</span>`;
+        document.getElementById('goalBar').style.width = pct + '%';
+        document.getElementById('goalSub').textContent = `${delivered} of ${orders.length} delivered`;
+        const goalPill = document.getElementById('goalPill');
+        goalPill.textContent = orders.length === 0 ? 'No orders' : (pct === 100 ? 'All delivered' : `${activeOrders} in progress`);
+        document.getElementById('kpiOrders').textContent = String(activeOrders);
+        document.getElementById('kpiOrdersSub').textContent = `${orders.length} total order(s)`;
+        const ringRatio = orders.length ? activeOrders / orders.length : 0;
+        document.getElementById('ordersRing').setAttribute('stroke-dashoffset', String(Math.round(226 * (1 - ringRatio))));
+        document.getElementById('kpiProducts').textContent = String(products.length);
+        document.getElementById('kpiCatsSub').textContent = `${cats.length} categories live`;
+        document.getElementById('waSubInfo').textContent = `${logs.length} bot event(s) logged`;
+
+        const waOk = Boolean(data.settings?.whatsmsgApiKey && data.settings?.whatsmsgSessionId);
+        const waPill = document.getElementById('waStatusPill');
+        waPill.className = 'pill-tag ' + (waOk ? 'mint' : 'coral');
+        waPill.innerHTML = `<span style="width:7px;height:7px;border-radius:999px;background:${waOk ? '#16a34a' : '#f97343'};animation:pulseDot 1.5s infinite;"></span> ${waOk ? 'Connected' : 'Setup Key'}`;
+
+        function buildSeries(period) {
+          const now = new Date();
+          if (period === 'Week') {
+            const labels = [];
+            const totals = [];
+            const counts = [];
+            for (let d = 6; d >= 0; d--) {
+              const dt = new Date(now);
+              dt.setDate(now.getDate() - d);
+              const key = dt.toISOString().slice(0, 10);
+              labels.push(dt.toLocaleDateString('en-US', { weekday: 'short' }));
+              const dayOrders = orders.filter((o) => String(o.createdAt || '').slice(0, 10) === key);
+              totals.push(dayOrders.reduce((s, o) => s + Number(o.total || 0), 0));
+              counts.push(dayOrders.length);
+            }
+            return { labels, totals, counts };
+          }
+          if (period === 'Month') {
+            const labels = ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'];
+            const totals = [0, 0, 0, 0];
+            const counts = [0, 0, 0, 0];
+            for (const o of orders) {
+              const ageDays = Math.floor((now - new Date(o.createdAt || now)) / 86400000);
+              if (ageDays >= 0 && ageDays < 28) {
+                const idx = 3 - Math.floor(ageDays / 7);
+                totals[idx] += Number(o.total || 0);
+                counts[idx] += 1;
+              }
+            }
+            return { labels, totals, counts };
+          }
+          const yr = now.getFullYear();
+          const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          const totals = new Array(12).fill(0);
+          const counts = new Array(12).fill(0);
+          for (const o of orders) {
+            const dt = new Date(o.createdAt || now);
+            if (dt.getFullYear() === yr) {
+              const m = dt.getMonth();
+              totals[m] += Number(o.total || 0);
+              counts[m] += 1;
+            }
+          }
+          return { labels, totals, counts };
+        }
+
+        function drawChart(period) {
+          const s = buildSeries(period);
+          const periodRev = s.totals.reduce((a, b) => a + b, 0);
+          const periodOrders = s.counts.reduce((a, b) => a + b, 0);
+          const maxVal = Math.max(1, ...s.totals);
+          document.getElementById('revTotal').textContent = '₹' + periodRev.toLocaleString('en-IN');
+          const avg = periodOrders ? Math.round(periodRev / periodOrders) : 0;
+          document.getElementById('revBadge').textContent = `${periodOrders} order(s) · Avg ₹${avg}`;
+
+          const chartEl = document.getElementById('revChart');
+          chartEl.style.gridTemplateColumns = `repeat(${s.labels.length}, 1fr)`;
+          chartEl.innerHTML = s.totals.map((val, i) => {
+            const h = val > 0 ? Math.max(12, Math.round((val / maxVal) * 95)) : 4;
+            const bg = val > 0 ? '' : 'background:#e5e7eb;';
+            return `<div class="bar-col">
+              <div class="bar-fill" style="height:${h}%;${bg}animation-delay:${(i * 0.03).toFixed(2)}s;" title="${s.labels[i]}: ₹${val} (${s.counts[i]} order)"></div>
+              <span class="bar-lbl">${s.labels[i]}</span>
+            </div>`;
+          }).join('');
+        }
+
+        const activeSeg = document.querySelector('.seg-btn.active');
+        drawChart(activeSeg ? activeSeg.textContent.trim() : 'Week');
+        document.querySelectorAll('.seg-btn').forEach((sb) => {
+          sb.onclick = function () {
+            document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+            sb.classList.add('active');
+            drawChart(sb.textContent.trim());
+          };
+        });
+
+        const q = (document.getElementById('globalSearch').value || '').toLowerCase();
+        const ovOrders = orders.filter((o) =>
+          !q || o.orderNo.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.address.toLowerCase().includes(q)
+        );
+
+        document.getElementById('recentFeed').innerHTML = orders.slice(0, 3).map((o) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:#f9fafb;">
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <div class="avatar-dot" style="width:30px;height:30px;font-size:0.72rem;">${esc((o.customerName || 'C')[0])}</div>
+              <div style="min-width:0;">
+                <div style="font-size:0.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${esc(o.orderNo)} · ${esc(o.customerName)}</div>
+                <div style="font-size:0.72rem;color:var(--muted);">₹${esc(o.total)} · ${esc(o.status)}</div>
+              </div>
+            </div>
+            <button class="btn-soft" onclick="document.querySelector('[data-tab=orders]').click()" type="button">→</button>
+          </div>
+        `).join('') || '<div style="color:var(--muted);font-size:0.82rem;">No recent orders.</div>';
+
+        document.getElementById('overviewOrdersList').innerHTML = ovOrders.slice(0, 4).map((o) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid var(--border);border-radius:14px;">
+            <div>
+              <div style="font-weight:700;font-size:0.86rem;">#${esc(o.orderNo)} — ${esc(o.customerName)}</div>
+              <div style="font-size:0.75rem;color:var(--muted);">${esc(o.address)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="pill-tag mint">₹${esc(o.total)}</span>
+              <span class="pill-tag">${esc(o.status)}</span>
+            </div>
+          </div>
+        `).join('') || '<div style="color:var(--muted);font-size:0.82rem;">No matching orders.</div>';
+      }
+
+      function formatOrderStatus(st) {
+        const map = {
+          confirmed: { label: 'Confirmed', cls: 'pill-tag' },
+          packing: { label: 'Packing', cls: 'pill-tag coral' },
+          out_for_delivery: { label: 'Out for Delivery', cls: 'pill-tag mint' },
+          delivered: { label: 'Delivered', cls: 'pill-tag' },
+        };
+        const m = map[st] || { label: st, cls: 'pill-tag' };
+        const extra = st === 'delivered' ? ' style="background:#111827;color:#ffffff;"' : '';
+        return `<span class="${m.cls}"${extra}>${esc(m.label)}</span>`;
+      }
+
+      function renderOrders() {
+        const q = (document.getElementById('globalSearch').value || '').toLowerCase();
+        const filtered = (data.orders || []).filter((o) =>
+          !q || o.orderNo.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.phone.includes(q)
+        );
+        document.getElementById('ordersBody').innerHTML = filtered.map((o) => {
+          const defProg = o.status === 'delivered' ? 1 : (o.status === 'out_for_delivery' ? 0.55 : (o.status === 'packing' ? 0.08 : 0));
+          const progVal = o.riderProgress != null ? Number(o.riderProgress) : defProg;
+          const pct = Math.round(progVal * 100);
+          return `<tr>
+            <td>
+              <strong>#${esc(o.orderNo)}</strong><br>
+              <span style="color:var(--muted);font-size:0.73rem;">${new Date(o.createdAt).toLocaleString()}</span><br>
+              <a href="/?track=${encodeURIComponent(o.orderNo)}" target="_blank" style="font-size:0.74rem;font-weight:600;color:#111827;text-decoration:none;">Track Map ↗</a>
+            </td>
+            <td><strong>${esc(o.customerName)}</strong><br><span style="color:var(--muted);font-size:0.75rem;">${esc(o.phone)}</span><br><span style="color:var(--muted);font-size:0.73rem;">${esc(o.address)}</span></td>
+            <td style="font-size:0.82rem;line-height:1.45;">${(o.items || []).map((i) => `${esc(i.name)} <span style="color:var(--muted);">(${esc(i.sizeLabel)}) × ${i.qty}</span>`).join('<br>')}</td>
+            <td><strong>₹${esc(o.total)}</strong><br><span style="font-size:0.72rem;color:var(--muted);">${esc(o.paymentMethod.toUpperCase())}</span></td>
+            <td>${formatOrderStatus(o.status)}</td>
+            <td style="min-width:215px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <select class="ord-status-sel" data-ono="${esc(o.orderNo)}" style="padding:6px 8px;border-radius:9px;border:1px solid rgba(17,24,39,0.14);font-size:0.8rem;background:#fff;outline:none;">
+                  <option value="confirmed" ${o.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
+                  <option value="packing" ${o.status === 'packing' ? 'selected' : ''}>Packing</option>
+                  <option value="out_for_delivery" ${o.status === 'out_for_delivery' ? 'selected' : ''}>Out for Delivery</option>
+                  <option value="delivered" ${o.status === 'delivered' ? 'selected' : ''}>Delivered</option>
+                </select>
+                <button class="btn-black ord-save-btn" data-ono="${esc(o.orderNo)}" type="button" style="padding:6px 12px;font-size:0.76rem;white-space:nowrap;">Notify</button>
+              </div>
+              <div style="margin-top:8px;">
+                <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);margin-bottom:2px;">
+                  <span>Live Rider Map</span>
+                  <strong class="rider-pct" data-ono="${esc(o.orderNo)}" style="color:var(--ink);">${pct}%</strong>
+                </div>
+                <input type="range" min="0" max="100" value="${pct}" class="rider-slider" data-ono="${esc(o.orderNo)}" style="width:100%;accent-color:#111827;cursor:pointer;" />
+              </div>
+            </td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No matching orders.</td></tr>';
+
+        const msgEl = document.getElementById('ordersActionMsg');
+
+        document.querySelectorAll('.ord-save-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const ono = btn.getAttribute('data-ono');
+            const sel = document.querySelector(`.ord-status-sel[data-ono="${ono}"]`);
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+            const res = await api(`/api/admin/orders/${encodeURIComponent(ono)}/status`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: sel.value }),
+            });
+            const d = await res.json().catch(() => ({}));
+            if (msgEl) {
+              const wa = d.whatsapp || {};
+              msgEl.style.color = wa.sent ? '#15803d' : '#b45309';
+              msgEl.textContent = wa.sent
+                ? `#${ono} updated & WhatsApp notification sent!`
+                : `#${ono} updated (${wa.reason || 'WhatsApp not configured'})`;
+            }
+            await loadAll();
+          });
+        });
+
+        document.querySelectorAll('.rider-slider').forEach((sl) => {
+          sl.addEventListener('input', () => {
+            const ono = sl.getAttribute('data-ono');
+            const lbl = document.querySelector(`.rider-pct[data-ono="${ono}"]`);
+            if (lbl) lbl.textContent = sl.value + '%';
+          });
+          sl.addEventListener('change', async () => {
+            const ono = sl.getAttribute('data-ono');
+            await api(`/api/admin/orders/${encodeURIComponent(ono)}/rider`, {
+              method: 'PATCH',
+              body: JSON.stringify({ riderProgress: Number(sl.value) / 100 }),
+            });
+            if (msgEl) {
+              msgEl.style.color = '#15803d';
+              msgEl.textContent = `#${ono} live rider moved to ${sl.value}%`;
+            }
+          });
+        });
+      }
+
+      function renderProducts() {
+        const cats = data.categories || [];
+        const pCatSel = document.getElementById('pCat');
+        const prevCat = pCatSel.value;
+        pCatSel.innerHTML = cats.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+        if (prevCat && cats.some((c) => c.id === prevCat)) pCatSel.value = prevCat;
+
+        document.getElementById('catsBody').innerHTML = cats.map((c) => {
+          const count = (data.products || []).filter((p) => p.categoryId === c.id).length;
+          return `<tr>
+            <td><strong>${esc(c.name)}</strong></td>
+            <td><code>${esc(c.id)}</code></td>
+            <td>${esc(c.sortOrder ?? 1)}</td>
+            <td><span class="pill-tag">${count}</span></td>
+            <td style="white-space:nowrap;">
+              <button class="btn-soft cat-edit" data-cid="${esc(c.id)}" type="button">Edit</button>
+              <button class="btn-danger cat-del" data-cid="${esc(c.id)}" type="button" style="margin-left:4px;">Delete</button>
+            </td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="5" style="color:var(--muted);">No categories yet.</td></tr>';
+
+        document.querySelectorAll('.cat-edit').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const c = cats.find((x) => x.id === btn.getAttribute('data-cid'));
+            if (!c) return;
+            document.getElementById('catEditId').value = c.id;
+            document.getElementById('catName').value = c.name;
+            document.getElementById('catOrder').value = c.sortOrder ?? 1;
+            document.getElementById('catFormTitle').textContent = 'Edit Category';
+            document.getElementById('catSubmitBtn').textContent = 'Save Category';
+            document.getElementById('catCancelBtn').style.display = 'inline-block';
+          });
+        });
+
+        document.querySelectorAll('.cat-del').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Delete this category?')) return;
+            const msgEl = document.getElementById('catMsg');
+            const res = await api('/api/admin/categories/' + encodeURIComponent(btn.getAttribute('data-cid')), { method: 'DELETE' });
+            const d = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              msgEl.style.color = '#dc2626';
+              msgEl.textContent = d.error || 'Cannot delete category.';
+              return;
+            }
+            msgEl.style.color = '#15803d';
+            msgEl.textContent = 'Category deleted.';
+            await loadAll();
+          });
+        });
+
+        const q = (document.getElementById('globalSearch').value || '').toLowerCase();
+        const filtered = (data.products || []).filter((p) => !q || p.name.toLowerCase().includes(q) || p.categoryId.includes(q));
+        document.getElementById('productsBody').innerHTML = filtered.map((p) => {
+          const catObj = cats.find((c) => c.id === p.categoryId);
+          return `<tr>
+            <td><strong>${esc(p.name)}</strong><br><span style="color:var(--muted);font-size:0.76rem;">${esc(p.description)}</span></td>
+            <td><span class="pill-tag">${esc(catObj ? catObj.name : p.categoryId)}</span></td>
+            <td><strong>₹${esc(p.basePrice)}</strong>${p.mrp > p.basePrice ? ' <span style="color:var(--soft-text);text-decoration:line-through;font-size:0.76rem;">₹' + esc(p.mrp) + '</span>' : ''}</td>
+            <td>${p.popular ? '<span class="pill-tag mint">Popular</span> ' : ''}${p.isOffer ? '<span class="pill-tag coral">' + esc(p.offerText || 'Offer') + '</span> ' : ''}${p.inStock === false ? '<span class="pill-tag" style="background:#fee2e2;color:#b91c1c;">Out of stock</span>' : ''}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-soft prod-edit" data-pid="${esc(p.id)}" type="button">Edit</button>
+              <button class="btn-danger prod-del" data-pid="${esc(p.id)}" type="button" style="margin-left:4px;">Delete</button>
+            </td>
+          </tr>`;
+        }).join('');
+
+        document.querySelectorAll('.prod-edit').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = (data.products || []).find((x) => x.id === btn.getAttribute('data-pid'));
+            if (!p) return;
+            document.getElementById('pEditId').value = p.id;
+            document.getElementById('pCat').value = p.categoryId;
+            document.getElementById('pName').value = p.name;
+            document.getElementById('pPrice').value = p.basePrice;
+            document.getElementById('pPrice100View').value = p.basePrice;
+            const mults = (data.settings && data.settings.packMultipliers) || { '100g': 1, '250g': 2.3, '500g': 4.2, '1kg': 7.8 };
+            const getP = (sid) => {
+              const sObj = (p.sizes || []).find((x) => x.id === sid);
+              if (sObj && sObj.price != null) return sObj.price;
+              return Math.round(Number(p.basePrice) * Number(sObj?.multiplier ?? mults[sid] ?? 1));
+            };
+            document.getElementById('pPrice250').value = getP('250g');
+            document.getElementById('pPrice500').value = getP('500g');
+            document.getElementById('pPrice1kg').value = getP('1kg');
+            document.getElementById('pMrp').value = p.mrp ?? p.basePrice;
+            document.getElementById('pImage').value = p.image || '';
+            document.getElementById('pImgPreview').src = p.image || '/images/df-mango.svg';
+            document.getElementById('pUploadStatus').textContent = 'Current image loaded (choose file to replace)';
+            document.getElementById('pOffer').value = p.offerText || '';
+            document.getElementById('pDesc').value = p.description || '';
+            document.getElementById('pPopular').checked = Boolean(p.popular);
+            document.getElementById('pIsOffer').checked = Boolean(p.isOffer);
+            document.getElementById('pInStock').checked = p.inStock !== false;
+            document.getElementById('prodFormTitle').textContent = 'Edit Product: ' + p.name;
+            document.getElementById('prodSubmitBtn').textContent = 'Save Changes';
+            document.getElementById('prodCancelBtn').style.display = 'inline-block';
+            document.getElementById('prodFormCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+
+        document.querySelectorAll('.prod-del').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (!confirm('Delete this product?')) return;
+            await api('/api/admin/products/' + encodeURIComponent(btn.getAttribute('data-pid')), { method: 'DELETE' });
+            await loadAll();
+          });
+        });
+      }
+
+      function renderSettings() {
+        const s = data.settings || {};
+        document.getElementById('webhookUrlBox').textContent = location.origin + '/api/webhook/whatsmsg';
+        document.getElementById('sStoreName').value = s.storeName || '';
+        document.getElementById('sTagline').value = s.tagline || '';
+        document.getElementById('sPublicUrl').value = s.publicUrl || location.origin;
+        document.getElementById('sEstDelivery').value = s.estimatedDelivery || '';
+        document.getElementById('sFee').value = s.deliveryFee ?? 40;
+        document.getElementById('sFreeAbove').value = s.freeDeliveryAbove ?? 499;
+        const mults = s.packMultipliers || { '100g': 1, '250g': 2.3, '500g': 4.2, '1kg': 7.8 };
+        document.getElementById('sMult100').value = mults['100g'] ?? 1;
+        document.getElementById('sMult250').value = mults['250g'] ?? 2.3;
+        document.getElementById('sMult500').value = mults['500g'] ?? 4.2;
+        document.getElementById('sMult1kg').value = mults['1kg'] ?? 7.8;
+
+        const addonsEl = document.getElementById('addonsEditorList');
+        addonsEl.innerHTML = (data.addons || []).map((a) => `
+          <div class="addon-edit-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="hidden" class="ae-id" value="${esc(a.id)}" />
+            <input type="text" class="ae-label" value="${esc(a.label)}" placeholder="Option name" style="flex:1;min-width:180px;border:1px solid rgba(17,24,39,0.12);border-radius:10px;padding:8px 10px;font-size:0.84rem;" />
+            <input type="number" class="ae-price" value="${esc(a.price)}" placeholder="Price (₹)" style="width:110px;border:1px solid rgba(17,24,39,0.12);border-radius:10px;padding:8px 10px;font-size:0.84rem;" />
+            <button type="button" class="btn-danger ae-del">Remove</button>
+          </div>
+        `).join('');
+        addonsEl.querySelectorAll('.ae-del').forEach((b) => {
+          b.addEventListener('click', () => b.closest('.addon-edit-row').remove());
+        });
+        document.getElementById('sUpiId').value = s.upiId || '';
+        document.getElementById('sAdminWa').value = s.adminWhatsapp || '';
+        document.getElementById('sWaBase').value = s.whatsmsgBaseUrl || 'https://whatsmsg.in';
+        document.getElementById('sWaSession').value = s.whatsmsgSessionId || '';
+        document.getElementById('sStoreLat').value = s.storeLat ?? 26.6422345;
+        document.getElementById('sStoreLng').value = s.storeLng ?? 84.9121522;
+        document.getElementById('sWaKey').value = s.whatsmsgApiKey || '';
+        document.getElementById('sWelcome').value = s.welcomeMessage || '';
+      }
+
+      function renderLogs() {
+        document.getElementById('logsBody').innerHTML = (data.botLogs || []).map((l) => `
+          <tr>
+            <td style="white-space:nowrap;">${new Date(l.at).toLocaleTimeString()}</td>
+            <td><span class="pill-tag">${esc(l.direction)}</span></td>
+            <td>${esc(l.phone)}</td>
+            <td>${esc(l.text)}${l.reason ? '<br><span style="color:#b45309;font-size:0.75rem;">' + esc(l.reason) + '</span>' : ''}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" style="color:var(--muted);">No bot logs yet.</td></tr>';
+      }
+
+      document.getElementById('globalSearch').addEventListener('input', () => {
+        if (!data) return;
+        renderOverview();
+        renderOrders();
+        renderProducts();
+      });
+
+      document.getElementById('pinForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        pin = document.getElementById('pinInput').value.trim();
+        const ok = await loadAll();
+        if (!ok) {
+          document.getElementById('pinErr').textContent = 'Wrong Admin PIN.';
+          return;
+        }
+        sessionStorage.setItem('ph_admin_pin', pin);
+      });
+
+      document.getElementById('refreshAll').addEventListener('click', loadAll);
+
+      function resetCatForm() {
+        document.getElementById('catForm').reset();
+        document.getElementById('catEditId').value = '';
+        document.getElementById('catFormTitle').textContent = 'Manage Categories';
+        document.getElementById('catSubmitBtn').textContent = '+ Add Category';
+        document.getElementById('catCancelBtn').style.display = 'none';
+      }
+
+      document.getElementById('catCancelBtn').addEventListener('click', resetCatForm);
+
+      document.getElementById('catForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('catEditId').value;
+        const msgEl = document.getElementById('catMsg');
+        const payload = {
+          name: document.getElementById('catName').value,
+          sortOrder: Number(document.getElementById('catOrder').value || 1),
+        };
+        const res = editId
+          ? await api('/api/admin/categories/' + encodeURIComponent(editId), { method: 'PUT', body: JSON.stringify(payload) })
+          : await api('/api/admin/categories', { method: 'POST', body: JSON.stringify(payload) });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          msgEl.style.color = '#dc2626';
+          msgEl.textContent = d.error || 'Category save failed.';
+          return;
+        }
+        msgEl.style.color = '#15803d';
+        msgEl.textContent = editId ? 'Category updated!' : 'Category added!';
+        resetCatForm();
+        await loadAll();
+      });
+
+      function resetProdForm() {
+        document.getElementById('addProdForm').reset();
+        document.getElementById('pEditId').value = '';
+        document.getElementById('pImage').value = '';
+        document.getElementById('pImgPreview').src = '/images/df-mango.svg';
+        document.getElementById('pUploadStatus').textContent = 'Select an image file to upload';
+        document.getElementById('pInStock').checked = true;
+        document.getElementById('prodFormTitle').textContent = 'Add New Product';
+        document.getElementById('prodSubmitBtn').textContent = '+ Add Product';
+        document.getElementById('prodCancelBtn').style.display = 'none';
+      }
+
+      function handleImageFile(file) {
+        if (!file) return;
+        const st = document.getElementById('pUploadStatus');
+        if (file.size > 2 * 1024 * 1024) {
+          st.style.color = '#dc2626';
+          st.textContent = 'File too large (max 2 MB).';
+          return;
+        }
+        st.style.color = 'var(--muted)';
+        st.textContent = 'Uploading ' + file.name + '...';
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const res = await api('/api/admin/upload', {
+              method: 'POST',
+              body: JSON.stringify({ filename: file.name, dataUrl: reader.result }),
+            });
+            const d = await res.json();
+            if (!res.ok) throw new Error(d.error || 'Upload failed');
+            document.getElementById('pImage').value = d.url;
+            document.getElementById('pImgPreview').src = d.url;
+            st.style.color = '#15803d';
+            st.textContent = 'Uploaded: ' + file.name;
+          } catch (err) {
+            st.style.color = '#dc2626';
+            st.textContent = err.message;
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      const dropzoneEl = document.getElementById('pDropzone');
+      const fileInputEl = document.getElementById('pFileInput');
+      dropzoneEl.addEventListener('click', (e) => {
+        if (e.target.id !== 'pFileInput') fileInputEl.click();
+      });
+      dropzoneEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzoneEl.style.borderColor = '#111827';
+        dropzoneEl.style.background = '#f3f4f6';
+      });
+      dropzoneEl.addEventListener('dragleave', () => {
+        dropzoneEl.style.borderColor = 'rgba(17,24,39,0.16)';
+        dropzoneEl.style.background = '#fafafa';
+      });
+      dropzoneEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzoneEl.style.borderColor = 'rgba(17,24,39,0.16)';
+        dropzoneEl.style.background = '#fafafa';
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        handleImageFile(file);
+      });
+      fileInputEl.addEventListener('change', (e) => {
+        handleImageFile(e.target.files && e.target.files[0]);
+      });
+
+      document.getElementById('pPrice').addEventListener('input', () => {
+        const base = Number(document.getElementById('pPrice').value || 0);
+        document.getElementById('pPrice100View').value = base || '';
+        if (!document.getElementById('pEditId').value && base > 0) {
+          const mults = (data && data.settings && data.settings.packMultipliers) || { '250g': 2.3, '500g': 4.2, '1kg': 7.8 };
+          document.getElementById('pPrice250').value = Math.round(base * Number(mults['250g'] ?? 2.3));
+          document.getElementById('pPrice500').value = Math.round(base * Number(mults['500g'] ?? 4.2));
+          document.getElementById('pPrice1kg').value = Math.round(base * Number(mults['1kg'] ?? 7.8));
+        }
+      });
+
+      document.getElementById('prodCancelBtn').addEventListener('click', resetProdForm);
+
+      document.getElementById('addProdForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('pEditId').value;
+        const base = Number(document.getElementById('pPrice').value);
+        const mults = (data && data.settings && data.settings.packMultipliers) || { '100g': 1, '250g': 2.3, '500g': 4.2, '1kg': 7.8 };
+        const p250 = Number(document.getElementById('pPrice250').value || 0);
+        const p500 = Number(document.getElementById('pPrice500').value || 0);
+        const p1kg = Number(document.getElementById('pPrice1kg').value || 0);
+        const payload = {
+          categoryId: document.getElementById('pCat').value,
+          name: document.getElementById('pName').value,
+          basePrice: base,
+          mrp: Number(document.getElementById('pMrp').value || base),
+          image: document.getElementById('pImage').value || '/images/df-mango.svg',
+          offerText: document.getElementById('pOffer').value,
+          description: document.getElementById('pDesc').value,
+          popular: document.getElementById('pPopular').checked,
+          isOffer: document.getElementById('pIsOffer').checked,
+          inStock: document.getElementById('pInStock').checked,
+          sizes: [
+            { id: '100g', label: '100g', multiplier: Number(mults['100g'] ?? 1), price: base },
+            { id: '250g', label: '250g', multiplier: Number(mults['250g'] ?? 2.3), ...(p250 > 0 ? { price: p250 } : {}) },
+            { id: '500g', label: '500g', multiplier: Number(mults['500g'] ?? 4.2), ...(p500 > 0 ? { price: p500 } : {}) },
+            { id: '1kg', label: '1kg', multiplier: Number(mults['1kg'] ?? 7.8), ...(p1kg > 0 ? { price: p1kg } : {}) },
+          ],
+        };
+        await api(editId ? '/api/admin/products/' + encodeURIComponent(editId) : '/api/admin/products', {
+          method: editId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload),
+        });
+        resetProdForm();
+        await loadAll();
+      });
+
+      document.getElementById('btnAddAddonRow').addEventListener('click', () => {
+        const row = document.createElement('div');
+        row.className = 'addon-edit-row';
+        row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+        row.innerHTML = `
+          <input type="hidden" class="ae-id" value="" />
+          <input type="text" class="ae-label" placeholder="New packaging option" style="flex:1;min-width:180px;border:1px solid rgba(17,24,39,0.12);border-radius:10px;padding:8px 10px;font-size:0.84rem;" />
+          <input type="number" class="ae-price" value="0" placeholder="Price (₹)" style="width:110px;border:1px solid rgba(17,24,39,0.12);border-radius:10px;padding:8px 10px;font-size:0.84rem;" />
+          <button type="button" class="btn-danger ae-del">Remove</button>
+        `;
+        row.querySelector('.ae-del').addEventListener('click', () => row.remove());
+        document.getElementById('addonsEditorList').appendChild(row);
+      });
+
+      document.getElementById('btnSaveAddons').addEventListener('click', async () => {
+        const msg = document.getElementById('addonsMsg');
+        const rows = Array.from(document.querySelectorAll('#addonsEditorList .addon-edit-row'));
+        const addons = rows.map((r) => ({
+          id: r.querySelector('.ae-id').value,
+          label: r.querySelector('.ae-label').value.trim(),
+          price: Number(r.querySelector('.ae-price').value || 0),
+        })).filter((a) => a.label);
+        const res = await api('/api/admin/addons', {
+          method: 'PUT',
+          body: JSON.stringify({ addons }),
+        });
+        msg.style.color = res.ok ? '#15803d' : '#dc2626';
+        msg.textContent = res.ok ? 'Packaging add-ons saved!' : 'Failed to save add-ons';
+        await loadAll();
+      });
+
+      document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('settingsMsg');
+        const res = await api('/api/admin/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            storeName: document.getElementById('sStoreName').value,
+            tagline: document.getElementById('sTagline').value,
+            publicUrl: document.getElementById('sPublicUrl').value,
+            estimatedDelivery: document.getElementById('sEstDelivery').value,
+            deliveryFee: Number(document.getElementById('sFee').value),
+            freeDeliveryAbove: Number(document.getElementById('sFreeAbove').value),
+            packMultipliers: {
+              '100g': Number(document.getElementById('sMult100').value || 1),
+              '250g': Number(document.getElementById('sMult250').value || 2.3),
+              '500g': Number(document.getElementById('sMult500').value || 4.2),
+              '1kg': Number(document.getElementById('sMult1kg').value || 7.8),
+            },
+            upiId: document.getElementById('sUpiId').value,
+            adminWhatsapp: document.getElementById('sAdminWa').value,
+            whatsmsgBaseUrl: document.getElementById('sWaBase').value,
+            whatsmsgSessionId: document.getElementById('sWaSession').value,
+            storeLat: Number(document.getElementById('sStoreLat').value || 26.6422345),
+            storeLng: Number(document.getElementById('sStoreLng').value || 84.9121522),
+            whatsmsgApiKey: document.getElementById('sWaKey').value,
+            welcomeMessage: document.getElementById('sWelcome').value,
+          }),
+        });
+        msg.style.color = res.ok ? '#15803d' : '#dc2626';
+        msg.textContent = res.ok ? 'Settings saved!' : 'Save failed';
+        await loadAll();
+      });
+
+      document.getElementById('waTestForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('waTestMsg');
+        const res = await api('/api/admin/whatsmsg-test', {
+          method: 'POST',
+          body: JSON.stringify({ phone: document.getElementById('tPhone').value, text: document.getElementById('tText').value }),
+        });
+        const d = await res.json();
+        msg.style.color = d.sent ? '#15803d' : '#b45309';
+        msg.textContent = d.sent ? 'Sent via WhatsMsg!' : (d.reason || d.error || 'Failed');
+        await loadAll();
+      });
+
+      document.getElementById('botSimForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await api('/api/admin/bot-test', {
+          method: 'POST',
+          body: JSON.stringify({ phone: document.getElementById('simPhone').value, message: document.getElementById('simMsg').value }),
+        });
+        const d = await res.json();
+        document.getElementById('simReply').textContent = `[Intent: ${d.intent}]\n\n${d.reply}`;
+      });
+
+      if (pin) loadAll();
+    })();
+  </script>
+</body>
+</html>

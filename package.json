@@ -1,0 +1,14 @@
+{
+  "name": "whatsapp-automation-bot-store",
+  "version": "1.0.0",
+  "author": "Rohan Kumar",
+  "description": "WhatsApp Automation Bot & Mobile Storefront for Dehydrated Fruits, Vegetable Powders & Fruit Powders powered by WhatsMsg API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1"
+  }
+}

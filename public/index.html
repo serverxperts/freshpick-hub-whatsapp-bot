@@ -1,0 +1,1381 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FreshPick Hub — WhatsApp Store</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --wa-green: #008069;
+      --wa-green-dark: #006654;
+      --wa-accent: #128c7e;
+      --wa-emerald: #108a47;
+      --wa-bg: #efeae2;
+      --wa-bubble-in: #ffffff;
+      --wa-bubble-out: #d9fdd3;
+      --ink: #111b21;
+      --muted: #667781;
+      --border: #e2e8f0;
+      --card: #ffffff;
+      --soft: #f0f2f5;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #dfe5e1;
+      color: var(--ink);
+      height: 100%;
+    }
+    .shell {
+      max-width: 440px;
+      margin: 0 auto;
+      height: 100vh;
+      max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--wa-bg);
+      box-shadow: 0 12px 40px rgba(17, 27, 33, 0.16);
+      position: relative;
+      overflow: hidden;
+    }
+    /* Subtle WhatsApp chat pattern */
+    .shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.045;
+      pointer-events: none;
+      background-image: radial-gradient(#111b21 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    .wa-header {
+      position: relative;
+      z-index: 5;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .wa-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .wa-back {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      color: var(--wa-green);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+    .wa-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #108a47, #008069);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .wa-title-wrap { min-width: 0; }
+    .wa-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .verified-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: #1da1f2;
+      color: #fff;
+      font-size: 10px;
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .wa-sub { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wa-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-pill {
+      position: relative;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+    .cart-badge {
+      background: var(--wa-emerald);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      display: inline-grid;
+      place-items: center;
+      padding: 0 5px;
+    }
+
+    .main-scroll {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      scroll-behavior: smooth;
+    }
+    .main-scroll::-webkit-scrollbar { width: 5px; }
+    .main-scroll::-webkit-scrollbar-thumb { background: rgba(17, 27, 33, 0.2); border-radius: 999px; }
+
+    .day-chip {
+      display: table;
+      margin: 2px auto 12px;
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .bubble {
+      background: var(--wa-bubble-in);
+      border-radius: 14px;
+      border-top-left-radius: 4px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      max-width: 92%;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      white-space: pre-line;
+    }
+    .bubble.out {
+      background: var(--wa-bubble-out);
+      border-top-left-radius: 14px;
+      border-top-right-radius: 4px;
+      margin-left: auto;
+    }
+    .bubble-time {
+      display: block;
+      text-align: right;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .quick-btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 92%;
+      margin-bottom: 14px;
+    }
+    .quick-btn {
+      background: #ffffff;
+      border: 1px solid #d1d7db;
+      color: var(--wa-green);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 11px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: transform 0.12s, background 0.15s;
+    }
+    .quick-btn:hover { background: #f4fbf8; }
+    .quick-btn:active { transform: scale(0.985); }
+
+    .cat-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .cat-nav-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid #d1d7db;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+    .cat-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      padding: 2px 0;
+      flex: 1;
+      user-select: none;
+      cursor: grab;
+    }
+    .cat-pills:active { cursor: grabbing; }
+    .cat-pills::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      border: 1px solid #d1d7db;
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cat-pill.active {
+      background: var(--wa-emerald);
+      border-color: var(--wa-emerald);
+      color: #ffffff;
+    }
+
+    .prod-grid { display: flex; flex-direction: column; gap: 12px; }
+    .prod-card {
+      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(17, 27, 33, 0.08);
+      cursor: pointer;
+      transition: transform 0.14s;
+    }
+    .prod-card:active { transform: scale(0.99); }
+    .prod-img-wrap { position: relative; height: 175px; background: #f1f5f9; }
+    .prod-img-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; display: block; }
+    .prod-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--wa-emerald);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .prod-badge.offer { background: #dc2626; }
+    .prod-body { padding: 12px 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+    .prod-name { font-size: 0.96rem; font-weight: 700; margin: 0 0 4px; }
+    .prod-desc { font-size: 0.78rem; color: var(--muted); margin: 0 0 8px; line-height: 1.35; }
+    .prod-price { font-size: 0.98rem; font-weight: 800; color: var(--wa-emerald); }
+    .prod-mrp { font-size: 0.78rem; color: var(--muted); text-decoration: line-through; margin-left: 6px; font-weight: 500; }
+    .add-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 1.25rem;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .add-circle:hover { background: var(--wa-emerald); color: #fff; border-color: var(--wa-emerald); }
+
+    /* Detail view */
+    .detail-card {
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 3px 12px rgba(17, 27, 33, 0.1);
+    }
+    .detail-hero { position: relative; height: 210px; background: #f1f5f9; }
+    .detail-hero img { width: 100%; height: 100%; object-fit: cover; }
+    .detail-back-fab {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: rgba(17, 27, 33, 0.65);
+      color: #fff;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .detail-body { padding: 16px; }
+    .size-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 14px; }
+    .size-pill {
+      border: 1px solid #d1d7db;
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 8px 4px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .size-pill.active { background: var(--wa-emerald); color: #fff; border-color: var(--wa-emerald); }
+    .addon-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 14px 0;
+    }
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      background: var(--wa-emerald);
+      color: #ffffff;
+      font-size: 0.94rem;
+      font-weight: 700;
+      padding: 13px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { background: var(--wa-green-dark); }
+    .btn-secondary {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #ffffff;
+      color: var(--wa-emerald);
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 11px 16px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* White surface panels (Cart, Checkout, Confirmation, Tracking) */
+    .panel {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(17, 27, 33, 0.08);
+      margin-bottom: 12px;
+    }
+    .cart-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .cart-item img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field textarea {
+      width: 100%;
+      border: 1px solid #d1d7db;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .pay-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #d1d7db;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .pay-option.active { border-color: var(--wa-emerald); background: #f0fdf4; }
+
+    /* Tracking timeline */
+    .track-step {
+      display: flex;
+      gap: 12px;
+      padding: 10px 8px;
+      border-radius: 10px;
+      position: relative;
+    }
+    .track-step.current { background: #ecfdf5; }
+    .track-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid #cbd5e1;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      background: #fff;
+      color: var(--muted);
+    }
+    .track-step.done .track-dot, .track-step.current .track-dot {
+      background: var(--wa-emerald);
+      border-color: var(--wa-emerald);
+      color: #fff;
+    }
+
+    /* Bottom WhatsApp Composer */
+    .wa-composer {
+      position: relative;
+      z-index: 5;
+      background: #f0f2f5;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .wa-composer input {
+      flex: 1;
+      border: none;
+      background: #ffffff;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .send-fab {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: none;
+      background: var(--wa-emerald);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111b21;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 50;
+      display: none;
+    }
+    .blinkit-map-wrap {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+      background: #eef2f0;
+    }
+    .blinkit-map {
+      width: 100%;
+      height: 215px;
+      z-index: 1;
+    }
+    .checkout-map {
+      width: 100%;
+      height: 155px;
+      border-radius: 12px;
+      border: 1px solid #d1d7db;
+      z-index: 1;
+    }
+    .eta-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 400;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #0ea554;
+      box-shadow: 0 0 0 4px rgba(14, 165, 84, 0.22);
+      animation: pulseDot 1.6s infinite;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+    .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
+    .blinkit-map .leaflet-tile-pane, .checkout-map .leaflet-tile-pane {
+      filter: saturate(0.62) brightness(1.04) contrast(0.95);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="wa-header">
+      <div class="wa-brand">
+        <button id="btnBack" class="wa-back" type="button" title="Back" style="display:none;">&#8592;</button>
+        <div class="wa-avatar">FH</div>
+        <div class="wa-title-wrap">
+          <div class="wa-title"><span id="hdrStoreName">FreshPick Hub</span> <span class="verified-dot">✓</span></div>
+          <div class="wa-sub" id="hdrTagline">Business Account</div>
+        </div>
+      </div>
+      <div class="wa-actions">
+        <button id="btnCart" class="icon-pill" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          <span id="cartCount" class="cart-badge">0</span>
+        </button>
+        <a href="/admin" class="icon-pill" title="Admin Panel">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <main id="mainView" class="main-scroll"></main>
+
+    <form id="chatForm" class="wa-composer">
+      <input id="chatInput" type="text" placeholder="Type 'under 180', 'mango', or 'track'..." autocomplete="off" />
+      <button type="submit" class="send-fab" title="Send">&#10148;</button>
+    </form>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      const state = {
+        store: null,
+        view: 'welcome', // welcome | menu | detail | cart | checkout | confirmed | tracking
+        history: [],
+        activeCat: 'all',
+        searchFilter: '',
+        selectedProduct: null,
+        detailSizeId: '100g',
+        detailAddonIds: ['pouch'],
+        detailQty: 1,
+        cart: JSON.parse(localStorage.getItem('ph_cart') || '[]'),
+        chatMessages: [],
+        lastOrder: null,
+        trackedOrder: null,
+        checkoutLat: null,
+        checkoutLng: null,
+        liveMap: null,
+        riderMarker: null,
+        routeCoords: null,
+        trackPollTimer: null,
+        prefillPhone: new URLSearchParams(location.search).get('phone') || '',
+      };
+
+      const mainEl = document.getElementById('mainView');
+      const backBtn = document.getElementById('btnBack');
+      const cartCountEl = document.getElementById('cartCount');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.style.display = 'block';
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { toastEl.style.display = 'none'; }, 2200);
+      }
+
+      function saveCart() {
+        localStorage.setItem('ph_cart', JSON.stringify(state.cart));
+        const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+        cartCountEl.textContent = String(totalQty);
+      }
+
+      function cur() {
+        return (state.store && state.store.settings && state.store.settings.currency) || '₹';
+      }
+
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&"'<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', "'": '&#39;', '<': '&lt;', '>': '&gt;' })[c]);
+      }
+
+      function navigate(view, push = true) {
+        if (push && state.view !== view) state.history.push(state.view);
+        state.view = view;
+        backBtn.style.display = view === 'welcome' ? 'none' : 'inline-block';
+        render();
+        mainEl.scrollTop = 0;
+      }
+
+      backBtn.addEventListener('click', () => {
+        const prev = state.history.pop() || 'welcome';
+        navigate(prev, false);
+      });
+
+      document.getElementById('btnCart').addEventListener('click', () => navigate('cart'));
+
+      function getPackPrice(product, sizeObj) {
+        if (sizeObj && sizeObj.price != null) return Number(sizeObj.price);
+        const mults = (state.store && state.store.settings && state.store.settings.packMultipliers) || {};
+        const mult = Number(mults[sizeObj.id] ?? sizeObj.multiplier ?? 1);
+        return Math.round(Number(product.basePrice) * mult);
+      }
+
+      function addToCart(product, sizeId, addonIds, qty) {
+        const sizeObj = (product.sizes || []).find((s) => s.id === sizeId) || product.sizes[0];
+        const addons = (addonIds || []).map((id) => state.store.addons.find((a) => a.id === id)).filter(Boolean);
+        const addonSum = addons.reduce((s, a) => s + Number(a.price || 0), 0);
+        const unitPrice = Math.round(getPackPrice(product, sizeObj) + addonSum);
+        const key = `${product.id}|${sizeObj.id}|${addons.map((a) => a.id).sort().join(',')}`;
+        const existing = state.cart.find((c) => c.key === key);
+        if (existing) {
+          existing.qty += qty;
+        } else {
+          state.cart.push({
+            key,
+            productId: product.id,
+            name: product.name,
+            image: product.image,
+            sizeId: sizeObj.id,
+            sizeLabel: sizeObj.label,
+            addonIds: addons.map((a) => a.id),
+            addons: addons.map((a) => a.label),
+            unitPrice,
+            qty,
+          });
+        }
+        saveCart();
+        showToast(`${product.name} (${sizeObj.label}) added to cart`);
+      }
+
+      function renderWelcome() {
+        const s = state.store.settings;
+        let html = `<div class="day-chip">Today</div>
+          <div class="bubble">${esc(s.welcomeMessage)}<span class="bubble-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div>
+          <div class="quick-btn-stack">
+            <button class="quick-btn" data-action="browse">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+              Browse Menu
+            </button>
+            <button class="quick-btn" data-action="offers">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>
+              View Offers
+            </button>
+            <button class="quick-btn" data-action="track">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+              Track My Order
+            </button>
+          </div>`;
+
+        for (const msg of state.chatMessages) {
+          if (msg.side === 'out') {
+            html += `<div class="bubble out">${esc(msg.text)}<span class="bubble-time">${esc(msg.time)} ✓✓</span></div>`;
+          } else {
+            html += `<div class="bubble">${esc(msg.text)}<span class="bubble-time">${esc(msg.time)}</span></div>`;
+            if (msg.products && msg.products.length) {
+              html += `<div class="prod-grid" style="margin-bottom:12px;">` + msg.products.slice(0, 4).map(renderProductCard).join('') + `</div>`;
+            }
+          }
+        }
+        mainEl.innerHTML = html;
+
+        mainEl.querySelectorAll('[data-action="browse"]').forEach((b) => b.addEventListener('click', () => { state.activeCat = 'all'; state.searchFilter = ''; navigate('menu'); }));
+        mainEl.querySelectorAll('[data-action="offers"]').forEach((b) => b.addEventListener('click', () => { state.activeCat = 'offers'; state.searchFilter = ''; navigate('menu'); }));
+        mainEl.querySelectorAll('[data-action="track"]').forEach((b) => b.addEventListener('click', () => navigate('tracking')));
+        bindProductCards();
+      }
+
+      function renderProductCard(p) {
+        const mrpHtml = p.mrp > p.basePrice ? `<span class="prod-mrp">${cur()}${p.mrp}</span>` : '';
+        const badge = p.isOffer && p.offerText
+          ? `<span class="prod-badge offer">${esc(p.offerText)}</span>`
+          : p.popular
+            ? `<span class="prod-badge">★ Popular</span>`
+            : '';
+        return `<div class="prod-card" data-pid="${esc(p.id)}">
+          <div class="prod-img-wrap">
+            <img src="${esc(p.image)}" alt="${esc(p.name)}" />
+            ${badge}
+          </div>
+          <div class="prod-body">
+            <div>
+              <h4 class="prod-name">${esc(p.name)}</h4>
+              <p class="prod-desc">${esc(p.description)}</p>
+              <div class="prod-price">${cur()}${p.basePrice} <span style="font-size:0.74rem;font-weight:500;color:var(--muted);">/ 100g</span>${mrpHtml}</div>
+            </div>
+            <button class="add-circle" data-quick-add="${esc(p.id)}" type="button" title="Quick Add 100g">+</button>
+          </div>
+        </div>`;
+      }
+
+      function bindProductCards() {
+        mainEl.querySelectorAll('[data-quick-add]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const p = state.store.products.find((x) => x.id === btn.getAttribute('data-quick-add'));
+            if (p) addToCart(p, '100g', ['pouch'], 1);
+          });
+        });
+        mainEl.querySelectorAll('.prod-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            const p = state.store.products.find((x) => x.id === card.getAttribute('data-pid'));
+            if (!p) return;
+            state.selectedProduct = p;
+            state.detailSizeId = '100g';
+            state.detailAddonIds = ['pouch'];
+            state.detailQty = 1;
+            navigate('detail');
+          });
+        });
+      }
+
+      function renderMenu() {
+        const cats = [{ id: 'all', name: 'All' }, ...state.store.categories, { id: 'offers', name: 'Offers' }];
+        const pills = cats.map((c) => `<button class="cat-pill ${state.activeCat === c.id ? 'active' : ''}" data-cat="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+
+        let list = state.store.products.slice();
+        if (state.activeCat === 'offers') list = list.filter((p) => p.isOffer);
+        else if (state.activeCat !== 'all') list = list.filter((p) => p.categoryId === state.activeCat);
+
+        if (state.searchFilter) {
+          const q = state.searchFilter.toLowerCase();
+          const m = q.match(/under\s+(\d+)/);
+          if (m) list = list.filter((p) => p.basePrice <= Number(m[1]));
+          else list = list.filter((p) => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+        }
+
+        mainEl.innerHTML = `<div class="bubble">Great! Explore our fresh natural catalog</div>
+          <div class="cat-bar-wrap">
+            <button type="button" class="cat-nav-btn" id="catLeft" title="Scroll left">&#8249;</button>
+            <div class="cat-pills" id="catPillsBar">${pills}</div>
+            <button type="button" class="cat-nav-btn" id="catRight" title="Scroll right">&#8250;</button>
+          </div>
+          ${state.searchFilter ? `<div class="day-chip">Filtered: "${esc(state.searchFilter)}" <a href="#" id="clearFilter" style="color:var(--wa-emerald);margin-left:6px;">Clear</a></div>` : ''}
+          <div class="prod-grid">${list.length ? list.map(renderProductCard).join('') : '<div class="panel">No items match this filter.</div>'}</div>`;
+
+        const catBar = document.getElementById('catPillsBar');
+        if (state.catScrollLeft) catBar.scrollLeft = state.catScrollLeft;
+        document.getElementById('catLeft').addEventListener('click', () => { catBar.scrollLeft -= 160; });
+        document.getElementById('catRight').addEventListener('click', () => { catBar.scrollLeft += 160; });
+        catBar.addEventListener('wheel', (e) => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            catBar.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+
+        let isDown = false, startX = 0, scrollStart = 0, dragged = false;
+        catBar.addEventListener('mousedown', (e) => {
+          isDown = true; dragged = false; startX = e.pageX - catBar.offsetLeft; scrollStart = catBar.scrollLeft;
+        });
+        window.addEventListener('mouseup', () => { isDown = false; });
+        catBar.addEventListener('mousemove', (e) => {
+          if (!isDown) return;
+          const x = e.pageX - catBar.offsetLeft;
+          if (Math.abs(x - startX) > 4) dragged = true;
+          catBar.scrollLeft = scrollStart - (x - startX);
+        });
+
+        mainEl.querySelectorAll('.cat-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (dragged) return;
+            state.catScrollLeft = catBar.scrollLeft;
+            state.activeCat = btn.getAttribute('data-cat');
+            renderMenu();
+          });
+        });
+        const cf = document.getElementById('clearFilter');
+        if (cf) cf.addEventListener('click', (e) => { e.preventDefault(); state.searchFilter = ''; renderMenu(); });
+        bindProductCards();
+      }
+
+      function renderDetail() {
+        const p = state.selectedProduct;
+        if (!p) return navigate('menu', false);
+        const sizeObj = (p.sizes || []).find((s) => s.id === state.detailSizeId) || p.sizes[0];
+        const addonObjs = state.store.addons.filter((a) => state.detailAddonIds.includes(a.id));
+        const addonSum = addonObjs.reduce((s, a) => s + Number(a.price || 0), 0);
+        const unitPrice = Math.round(getPackPrice(p, sizeObj) + addonSum);
+
+        mainEl.innerHTML = `<div class="detail-card">
+          <div class="detail-hero">
+            <img src="${esc(p.image)}" alt="${esc(p.name)}" />
+            <button id="detailBack" class="detail-back-fab" type="button">&#8249;</button>
+          </div>
+          <div class="detail-body">
+            <h3 style="margin:0 0 4px;">${esc(p.name)}</h3>
+            <div style="font-size:1.18rem;font-weight:800;color:var(--wa-emerald);margin-bottom:8px;">${cur()}${unitPrice}</div>
+            <p style="margin:0 0 14px;font-size:0.86rem;color:var(--muted);line-height:1.45;">${esc(p.description)}</p>
+            <div style="font-size:0.84rem;font-weight:700;">Choose Pack Weight:</div>
+            <div class="size-row">
+              ${p.sizes.map((s) => `<button type="button" class="size-pill ${s.id === state.detailSizeId ? 'active' : ''}" data-size="${esc(s.id)}">${esc(s.label)}</button>`).join('')}
+            </div>
+            <div style="font-size:0.84rem;font-weight:700;margin-bottom:4px;">Packaging Options:</div>
+            ${state.store.addons.map((a) => `
+              <label class="addon-row">
+                <span><input type="checkbox" class="addon-chk" value="${esc(a.id)}" ${state.detailAddonIds.includes(a.id) ? 'checked' : ''} /> ${esc(a.label)}</span>
+                <span style="color:var(--muted);font-weight:600;">${a.price ? '+ ' + cur() + a.price : 'Free'}</span>
+              </label>
+            `).join('')}
+            <div class="qty-stepper">
+              <button type="button" class="qty-btn" id="qtyMinus">−</button>
+              <strong id="qtyVal">${state.detailQty}</strong>
+              <button type="button" class="qty-btn" id="qtyPlus">+</button>
+            </div>
+            <button type="button" class="btn-primary" id="btnAddDetail">Add to Cart — ${cur()}${unitPrice * state.detailQty}</button>
+          </div>
+        </div>`;
+
+        document.getElementById('detailBack').addEventListener('click', () => backBtn.click());
+        mainEl.querySelectorAll('.size-pill').forEach((b) => {
+          b.addEventListener('click', () => { state.detailSizeId = b.getAttribute('data-size'); renderDetail(); });
+        });
+        mainEl.querySelectorAll('.addon-chk').forEach((chk) => {
+          chk.addEventListener('change', () => {
+            const id = chk.value;
+            if (chk.checked) { if (!state.detailAddonIds.includes(id)) state.detailAddonIds.push(id); }
+            else { state.detailAddonIds = state.detailAddonIds.filter((x) => x !== id); }
+            renderDetail();
+          });
+        });
+        document.getElementById('qtyMinus').addEventListener('click', () => { if (state.detailQty > 1) { state.detailQty--; renderDetail(); } });
+        document.getElementById('qtyPlus').addEventListener('click', () => { state.detailQty++; renderDetail(); });
+        document.getElementById('btnAddDetail').addEventListener('click', () => {
+          addToCart(p, state.detailSizeId, state.detailAddonIds, state.detailQty);
+          navigate('cart');
+        });
+      }
+
+      function renderCart() {
+        const subtotal = state.cart.reduce((s, i) => s + i.unitPrice * i.qty, 0);
+        const freeAbove = Number(state.store.settings.freeDeliveryAbove || 499);
+        const fee = state.cart.length === 0 ? 0 : (subtotal >= freeAbove ? 0 : Number(state.store.settings.deliveryFee || 40));
+        const total = subtotal + fee;
+
+        if (!state.cart.length) {
+          mainEl.innerHTML = `<div class="panel" style="text-align:center;padding:28px 16px;">
+            <div style="width:52px;height:52px;border-radius:999px;background:#ecfdf5;color:var(--wa-emerald);display:grid;place-items:center;margin:0 auto 10px;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+            </div>
+            <h3 style="margin:0 0 6px;">Your Cart is Empty</h3>
+            <p style="color:var(--muted);font-size:0.86rem;margin:0 0 16px;">Add dehydrated fruits, vegetable powders, or fruit powders to begin.</p>
+            <button type="button" class="btn-primary" id="emptyBrowse">Browse Menu</button>
+          </div>`;
+          document.getElementById('emptyBrowse').addEventListener('click', () => navigate('menu'));
+          return;
+        }
+
+        mainEl.innerHTML = `<div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;">Your Cart</h3>
+            <span style="font-size:0.82rem;color:var(--muted);">${state.cart.reduce((s, i) => s + i.qty, 0)} items</span>
+          </div>
+          ${state.cart.map((c, idx) => `
+            <div class="cart-item">
+              <img src="${esc(c.image)}" alt="${esc(c.name)}" />
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:0.88rem;">${esc(c.name)}</div>
+                <div style="font-size:0.75rem;color:var(--muted);">${esc(c.sizeLabel)}${c.addons.length ? ' · ' + esc(c.addons.join(', ')) : ''}</div>
+                <div style="font-weight:700;color:var(--wa-emerald);font-size:0.86rem;margin-top:2px;">${cur()}${c.unitPrice * c.qty}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="qty-btn" data-cminus="${idx}" style="width:26px;height:26px;font-size:0.9rem;">−</button>
+                <strong style="font-size:0.86rem;">${c.qty}</strong>
+                <button type="button" class="qty-btn" data-cplus="${idx}" style="width:26px;height:26px;font-size:0.9rem;">+</button>
+                <button type="button" data-cdel="${idx}" style="background:none;border:none;cursor:pointer;color:var(--muted);display:grid;place-items:center;" title="Remove">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+          `).join('')}
+          <div style="margin-top:12px;font-size:0.88rem;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--muted);">Subtotal</span><span>${cur()}${subtotal}</span></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px;"><span style="color:var(--muted);">Delivery Fee ${fee === 0 ? '(Free!)' : ''}</span><span>${cur()}${fee}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:1.05rem;font-weight:800;border-top:1px solid #f1f5f9;padding-top:10px;">
+              <span>Total</span><span style="color:var(--wa-emerald);">${cur()}${total}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="goCheckout" style="margin-top:14px;">&#8594; Proceed to Checkout</button>
+          <button type="button" class="btn-secondary" id="contOrder">&#8592; Continue Ordering</button>
+        </div>`;
+
+        mainEl.querySelectorAll('[data-cminus]').forEach((b) => b.addEventListener('click', () => {
+          const i = Number(b.getAttribute('data-cminus'));
+          if (state.cart[i].qty > 1) state.cart[i].qty--;
+          else state.cart.splice(i, 1);
+          saveCart(); renderCart();
+        }));
+        mainEl.querySelectorAll('[data-cplus]').forEach((b) => b.addEventListener('click', () => {
+          state.cart[Number(b.getAttribute('data-cplus'))].qty++;
+          saveCart(); renderCart();
+        }));
+        mainEl.querySelectorAll('[data-cdel]').forEach((b) => b.addEventListener('click', () => {
+          state.cart.splice(Number(b.getAttribute('data-cdel')), 1);
+          saveCart(); renderCart();
+        }));
+        document.getElementById('goCheckout').addEventListener('click', () => navigate('checkout'));
+        document.getElementById('contOrder').addEventListener('click', () => navigate('menu'));
+      }
+
+      function renderCheckout() {
+        const upiInfo = state.store.settings.upiId ? ` (${state.store.settings.upiId})` : '';
+        const sLat = Number(state.store.settings.storeLat || 26.6422345);
+        const sLng = Number(state.store.settings.storeLng || 84.9121522);
+        if (state.checkoutLat == null) state.checkoutLat = +(sLat + 0.012).toFixed(6);
+        if (state.checkoutLng == null) state.checkoutLng = +(sLng + 0.028).toFixed(6);
+
+        mainEl.innerHTML = `<form id="checkoutForm" class="panel">
+          <h3 style="margin:0 0 12px;">Delivery Information</h3>
+          <div class="field"><label>Your Name</label><input id="ckName" required placeholder="e.g. Aarav Sharma" /></div>
+          <div class="field"><label>WhatsApp / Phone Number</label><input id="ckPhone" required value="${esc(state.prefillPhone)}" placeholder="e.g. 919876543210" /></div>
+          <div class="field"><label>Delivery Address</label><textarea id="ckAddress" rows="2" required placeholder="House/Flat No, Street, City, Pincode"></textarea></div>
+          <div style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:0.78rem;font-weight:600;color:var(--muted);">Pin Exact Delivery Location (Drag Pin)</span>
+              <button type="button" id="btnLocateMe" style="border:1px solid #cbd5e1;background:#f8fafc;color:var(--wa-emerald);border-radius:999px;padding:4px 10px;font-size:0.74rem;font-weight:700;cursor:pointer;">Use My Location</button>
+            </div>
+            <div id="checkoutMap" class="checkout-map"></div>
+          </div>
+          <h4 style="margin:0 0 8px;font-size:0.9rem;">Payment Method</h4>
+          <label class="pay-option active" id="optCod"><input type="radio" name="payMethod" value="cod" checked /> Cash on Delivery</label>
+          <label class="pay-option" id="optOnline"><input type="radio" name="payMethod" value="online" /> Online Payment (UPI${esc(upiInfo)})</label>
+          <div class="field" style="margin-top:10px;"><label>Add a note (optional)</label><input id="ckNote" placeholder="Packaging or delivery instructions" /></div>
+          <div id="ckErr" style="color:#dc2626;font-size:0.82rem;margin-bottom:8px;"></div>
+          <button type="submit" class="btn-primary" id="btnConfirmOrder">✓ Confirm Order</button>
+        </form>`;
+
+        if (window.L) {
+          const cMap = L.map('checkoutMap', { zoomControl: false }).setView([state.checkoutLat, state.checkoutLng], 14);
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(cMap);
+          const pinIcon = L.divIcon({
+            className: '',
+            iconSize: [38, 46],
+            iconAnchor: [19, 46],
+            html: `<svg width="38" height="46" viewBox="0 0 40 48"><path d="M20 2C10.6 2 3 9.6 3 19c0 12.2 17 27 17 27s17-14.8 17-27C37 9.6 29.4 2 20 2z" fill="#0ea554" stroke="#fff" stroke-width="2"/><path d="M20 11l-7 6h2v6h4v-4h2v4h4v-6h2l-7-6z" fill="#fff"/></svg>`,
+          });
+          const marker = L.marker([state.checkoutLat, state.checkoutLng], { icon: pinIcon, draggable: true }).addTo(cMap);
+          marker.on('dragend', () => {
+            const p = marker.getLatLng();
+            state.checkoutLat = +p.lat.toFixed(6);
+            state.checkoutLng = +p.lng.toFixed(6);
+          });
+          document.getElementById('btnLocateMe').addEventListener('click', () => {
+            if (!navigator.geolocation) return showToast('Geolocation not supported');
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                state.checkoutLat = +pos.coords.latitude.toFixed(6);
+                state.checkoutLng = +pos.coords.longitude.toFixed(6);
+                marker.setLatLng([state.checkoutLat, state.checkoutLng]);
+                cMap.setView([state.checkoutLat, state.checkoutLng], 15);
+                showToast('Location pinned!');
+              },
+              () => showToast('Allow location access to auto-pin')
+            );
+          });
+        }
+
+        mainEl.querySelectorAll('input[name="payMethod"]').forEach((r) => {
+          r.addEventListener('change', () => {
+            document.getElementById('optCod').classList.toggle('active', r.value === 'cod' && r.checked);
+            document.getElementById('optOnline').classList.toggle('active', r.value === 'online' && r.checked);
+          });
+        });
+
+        document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = document.getElementById('ckErr');
+          const btn = document.getElementById('btnConfirmOrder');
+          errEl.textContent = '';
+          btn.disabled = true;
+          btn.textContent = 'Placing Order...';
+          try {
+            const res = await fetch('/api/orders', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                customerName: document.getElementById('ckName').value,
+                phone: document.getElementById('ckPhone').value,
+                address: document.getElementById('ckAddress').value,
+                lat: state.checkoutLat,
+                lng: state.checkoutLng,
+                paymentMethod: document.querySelector('input[name="payMethod"]:checked').value,
+                note: document.getElementById('ckNote').value,
+                items: state.cart.map((c) => ({ productId: c.productId, sizeId: c.sizeId, addonIds: c.addonIds, qty: c.qty })),
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Order failed');
+            state.lastOrder = data.order;
+            state.trackedOrder = data.order;
+            state.cart = [];
+            saveCart();
+            navigate('confirmed');
+          } catch (err) {
+            errEl.textContent = err.message;
+            btn.disabled = false;
+            btn.textContent = '✓ Confirm Order';
+          }
+        });
+      }
+
+      function renderConfirmed() {
+        const o = state.lastOrder;
+        if (!o) return navigate('menu', false);
+        mainEl.innerHTML = `<div class="panel" style="text-align:center;">
+          <div style="width:62px;height:62px;border-radius:999px;background:var(--wa-emerald);color:#fff;font-size:2rem;display:grid;place-items:center;margin:4px auto 12px;">✓</div>
+          <h2 style="margin:0 0 6px;font-size:1.25rem;">Your Order is Confirmed!</h2>
+          <p style="margin:0 0 14px;color:var(--muted);font-size:0.86rem;">Thank you for your order. WhatsApp confirmation has been sent.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#ecfdf5;border-radius:12px;padding:12px;text-align:left;margin-bottom:14px;">
+            <div><div style="font-size:0.72rem;color:var(--muted);">Order Number</div><strong>#${esc(o.orderNo)}</strong></div>
+            <div><div style="font-size:0.72rem;color:var(--muted);">Estimated Delivery</div><strong>${esc(state.store.settings.estimatedDelivery)}</strong></div>
+          </div>
+          <div style="text-align:left;border:1px solid #f1f5f9;border-radius:12px;padding:12px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+              <strong>Order Summary</strong>
+              <strong style="color:var(--wa-emerald);">Total: ${cur()}${o.total}</strong>
+            </div>
+            ${o.items.map((i) => `<div style="display:flex;justify-content:space-between;font-size:0.84rem;padding:4px 0;">
+              <span>${esc(i.name)} (${esc(i.sizeLabel)})</span><span>× ${i.qty}</span>
+            </div>`).join('')}
+          </div>
+          <button type="button" class="btn-primary" id="btnTrackNow">Track My Order</button>
+          <button type="button" class="btn-secondary" id="btnOrderAgain">↻ Order Again</button>
+        </div>`;
+
+        document.getElementById('btnTrackNow').addEventListener('click', () => navigate('tracking'));
+        document.getElementById('btnOrderAgain').addEventListener('click', () => navigate('menu'));
+      }
+
+      function getPointAtProgress(coords, t) {
+        if (!coords || coords.length < 2) return coords ? coords[0] : [26.6422345, 84.9121522];
+        const clamped = Math.max(0, Math.min(1, t));
+        const idxFloat = clamped * (coords.length - 1);
+        const i = Math.floor(idxFloat);
+        const frac = idxFloat - i;
+        if (i >= coords.length - 1) return coords[coords.length - 1];
+        const [lat1, lng1] = coords[i];
+        const [lat2, lng2] = coords[i + 1];
+        return [lat1 + (lat2 - lat1) * frac, lng1 + (lng2 - lng1) * frac];
+      }
+
+      async function initBlinkitLiveMap(o) {
+        const el = document.getElementById('liveTrackMap');
+        if (!el || !window.L) return;
+        if (state.liveMap) {
+          state.liveMap.remove();
+          state.liveMap = null;
+        }
+        const sLat = Number(state.store.settings.storeLat || 26.6422345);
+        const sLng = Number(state.store.settings.storeLng || 84.9121522);
+        const cLat = Number(o.customerLat || (sLat + 0.012));
+        const cLng = Number(o.customerLng || (sLng + 0.028));
+
+        const map = L.map('liveTrackMap', { zoomControl: false, attributionControl: true });
+        state.liveMap = map;
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap',
+        }).addTo(map);
+
+        // Store circular green pin + stem dot (matching reference image)
+        const storeIcon = L.divIcon({
+          className: '',
+          iconSize: [42, 52],
+          iconAnchor: [21, 50],
+          html: `<svg width="42" height="52" viewBox="0 0 42 52">
+            <circle cx="21" cy="20" r="18" fill="#0ea554" stroke="#ffffff" stroke-width="2.5"/>
+            <path d="M13 15h16l1.5 4.5a2 2 0 0 1-4 0 2 2 0 0 1-3.6 0 2 2 0 0 1-3.8 0 2 2 0 0 1-3.6 0 2 2 0 0 1-4 0L13 15zm1.5 7.5h13V28h-13v-5.5z" fill="#ffffff"/>
+            <line x1="21" y1="38" x2="21" y2="46" stroke="#0ea554" stroke-width="2.5"/>
+            <circle cx="21" cy="48" r="3.5" fill="#0ea554" stroke="#ffffff" stroke-width="1.5"/>
+          </svg>`,
+        });
+
+        // Customer Home teardrop green pin + stem dot (matching reference image)
+        const homeIcon = L.divIcon({
+          className: '',
+          iconSize: [42, 56],
+          iconAnchor: [21, 54],
+          html: `<svg width="42" height="56" viewBox="0 0 42 56">
+            <path d="M21 2C11.6 2 4 9.6 4 19c0 12 17 26 17 26s17-14 17-26C38 9.6 30.4 2 21 2z" fill="#0ea554" stroke="#ffffff" stroke-width="2.5"/>
+            <path d="M21 12l-7 6h2.2v6h3.6v-3.8h2.4V24h3.6v-6H28l-7-6z" fill="#ffffff"/>
+            <circle cx="21" cy="51" r="3.5" fill="#0ea554" stroke="#ffffff" stroke-width="1.5"/>
+          </svg>`,
+        });
+
+        // Delivery Rider Scooter green SVG (matching reference image)
+        const riderIcon = L.divIcon({
+          className: '',
+          iconSize: [46, 40],
+          iconAnchor: [23, 24],
+          html: `<svg width="46" height="40" viewBox="0 0 48 40">
+            <circle cx="13" cy="30" r="5" fill="#111b21" stroke="#ffffff" stroke-width="1.5"/>
+            <circle cx="35" cy="30" r="5" fill="#111b21" stroke="#ffffff" stroke-width="1.5"/>
+            <path d="M10 26h14l4-8h6l3 8h-5" fill="none" stroke="#0ea554" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="7" y="18" width="9" height="7" rx="2" fill="#065f46"/>
+            <circle cx="26" cy="9" r="3.5" fill="#0ea554"/>
+            <path d="M25 13l-3 7h7l3 5" fill="none" stroke="#0ea554" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`,
+        });
+
+        L.marker([sLat, sLng], { icon: storeIcon }).addTo(map);
+        L.marker([cLat, cLng], { icon: homeIcon }).addTo(map);
+
+        // Fetch real street route via OSRM, fallback to smooth curve
+        let routeCoords = [
+          [sLat, sLng],
+          [sLat + (cLat - sLat) * 0.35 - 0.002, sLng + (cLng - sLng) * 0.35],
+          [sLat + (cLat - sLat) * 0.7 + 0.002, sLng + (cLng - sLng) * 0.7],
+          [cLat, cLng],
+        ];
+        try {
+          const osrmRes = await fetch(`https://router.project-osrm.org/route/v1/driving/${sLng},${sLat};${cLng},${cLat}?overview=full&geometries=geojson`);
+          if (osrmRes.ok) {
+            const osrmData = await osrmRes.json();
+            if (osrmData.routes && osrmData.routes[0]?.geometry?.coordinates?.length) {
+              routeCoords = osrmData.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+            }
+          }
+        } catch {}
+
+        state.routeCoords = routeCoords;
+        const poly = L.polyline(routeCoords, { color: '#0ea554', weight: 5, opacity: 0.92, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+        map.fitBounds(poly.getBounds(), { paddingTopLeft: [44, 72], paddingBottomRight: [44, 30] });
+
+        const prog = o.riderProgress != null ? Number(o.riderProgress) : (o.status === 'delivered' ? 1 : o.status === 'out_for_delivery' ? 0.55 : 0.05);
+        const pos = getPointAtProgress(routeCoords, prog);
+        state.riderMarker = L.marker(pos, { icon: riderIcon, zIndexOffset: 500 }).addTo(map);
+      }
+
+      function getEtaText(o) {
+        if (!o) return '';
+        if (o.status === 'delivered') return 'Delivered at doorstep';
+        if (o.status === 'confirmed') return 'Order Confirmed · Preparing';
+        if (o.status === 'packing') return 'Packing your order';
+        const p = Number(o.riderProgress ?? 0.55);
+        const mins = Math.max(2, Math.round((1 - p) * 25));
+        return `On the way · ~${mins} mins`;
+      }
+
+      function startTrackPolling(orderNo) {
+        clearInterval(state.trackPollTimer);
+        state.trackPollTimer = setInterval(async () => {
+          if (state.view !== 'tracking') {
+            clearInterval(state.trackPollTimer);
+            return;
+          }
+          try {
+            const res = await fetch('/api/orders/' + encodeURIComponent(orderNo));
+            if (!res.ok) return;
+            const d = await res.json();
+            if (!d.order) return;
+            const prevStatus = state.trackedOrder?.status;
+            const prevProg = state.trackedOrder?.riderProgress;
+            state.trackedOrder = d.order;
+            if (state.riderMarker && state.routeCoords) {
+              const p = d.order.riderProgress != null ? Number(d.order.riderProgress) : 0.55;
+              state.riderMarker.setLatLng(getPointAtProgress(state.routeCoords, p));
+            }
+            const etaEl = document.getElementById('liveEtaText');
+            if (etaEl) etaEl.textContent = getEtaText(d.order);
+            if (prevStatus !== d.order.status) {
+              renderTracking();
+            } else if (prevProg !== d.order.riderProgress && d.order.status === 'delivered') {
+              clearInterval(state.trackPollTimer);
+            }
+          } catch {}
+        }, 4000);
+      }
+
+      function renderTracking() {
+        clearInterval(state.trackPollTimer);
+        const o = state.trackedOrder;
+        const steps = [
+          { key: 'confirmed', label: 'Order Confirmed', detail: 'Your order has been confirmed' },
+          { key: 'packing', label: 'Packing & Quality Check', detail: 'Freshly sealed in food-grade pack' },
+          { key: 'out_for_delivery', label: 'Out for Delivery', detail: 'Your order is on the way' },
+          { key: 'delivered', label: 'Delivered', detail: 'Delivered at your doorstep' },
+        ];
+        const curIdx = o ? Math.max(0, steps.findIndex((s) => s.key === o.status)) : -1;
+
+        mainEl.innerHTML = `<div class="panel">
+          <form id="trackSearchForm" style="display:flex;gap:8px;margin-bottom:12px;">
+            <input id="trackInput" value="${esc(o ? o.orderNo : '')}" placeholder="Enter Order # (e.g. PH1042)" style="flex:1;border:1px solid #d1d7db;border-radius:10px;padding:9px 12px;font-size:0.88rem;" />
+            <button type="submit" class="btn-primary" style="width:auto;padding:9px 14px;">Track</button>
+          </form>
+          ${o ? `
+            <div class="bubble out" style="margin-bottom:10px;">Order <strong>#${esc(o.orderNo)}</strong> · ${esc(steps[curIdx]?.label || o.status)}<span class="bubble-time">${cur()}${o.total} ✓✓</span></div>
+            <div class="blinkit-map-wrap">
+              <div class="eta-pill"><span class="live-dot"></span><span id="liveEtaText">${esc(getEtaText(o))}</span></div>
+              <div id="liveTrackMap" class="blinkit-map"></div>
+            </div>
+            ${steps.map((st, idx) => {
+              const cls = idx < curIdx ? 'done' : idx === curIdx ? 'current' : '';
+              const tObj = (o.timeline || []).find((t) => t.step === st.key);
+              return `<div class="track-step ${cls}">
+                <div class="track-dot">${idx <= curIdx ? '✓' : ''}</div>
+                <div style="flex:1;">
+                  <div style="display:flex;justify-content:space-between;"><strong style="font-size:0.88rem;">${esc(st.label)}</strong><span style="font-size:0.75rem;color:var(--muted);">${esc(tObj ? tObj.time : '')}</span></div>
+                  <div style="font-size:0.78rem;color:var(--muted);">${esc(st.detail)}</div>
+                </div>
+              </div>`;
+            }).join('')}
+            <div style="margin-top:12px;background:#ecfdf5;border-radius:10px;padding:10px 12px;font-size:0.8rem;color:#065f46;text-align:center;">
+              We'll notify you on WhatsApp at every delivery step
+            </div>
+          ` : `<p style="color:var(--muted);font-size:0.86rem;margin:0;">Enter your Order Number (for example <strong>PH1042</strong>) to see live status.</p>`}
+        </div>`;
+
+        if (o) {
+          initBlinkitLiveMap(o);
+          if (o.status !== 'delivered') startTrackPolling(o.orderNo);
+        }
+
+        document.getElementById('trackSearchForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const num = document.getElementById('trackInput').value.trim();
+          if (!num) return;
+          const res = await fetch('/api/orders/' + encodeURIComponent(num));
+          const data = await res.json();
+          if (!res.ok) return showToast(data.error || 'Order not found');
+          state.trackedOrder = data.order;
+          renderTracking();
+        });
+      }
+
+      function render() {
+        if (!state.store) return;
+        if (state.view === 'welcome') renderWelcome();
+        else if (state.view === 'menu') renderMenu();
+        else if (state.view === 'detail') renderDetail();
+        else if (state.view === 'cart') renderCart();
+        else if (state.view === 'checkout') renderCheckout();
+        else if (state.view === 'confirmed') renderConfirmed();
+        else if (state.view === 'tracking') renderTracking();
+      }
+
+      document.getElementById('chatForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        state.chatMessages.push({ side: 'out', text, time: nowTime });
+        if (state.view !== 'welcome') navigate('welcome');
+        else renderWelcome();
+
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, phone: state.prefillPhone }),
+        });
+        const data = await res.json();
+        state.chatMessages.push({
+          side: 'in',
+          text: data.reply || 'How can I help?',
+          products: data.products || [],
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        });
+        renderWelcome();
+        mainEl.scrollTop = mainEl.scrollHeight;
+      });
+
+      async function init() {
+        saveCart();
+        const res = await fetch('/api/store');
+        state.store = await res.json();
+        document.getElementById('hdrStoreName').textContent = state.store.settings.storeName;
+        document.getElementById('hdrTagline').textContent = state.store.settings.tagline || 'Business Account';
+
+        const params = new URLSearchParams(location.search);
+        const trackNo = params.get('track');
+        const cat = params.get('cat');
+        const q = params.get('q');
+        const viewParam = params.get('view');
+
+        if (trackNo) {
+          const tRes = await fetch('/api/orders/' + encodeURIComponent(trackNo));
+          if (tRes.ok) state.trackedOrder = (await tRes.json()).order;
+          navigate('tracking', false);
+        } else if (viewParam === 'offers') {
+          state.activeCat = 'offers';
+          navigate('menu', false);
+        } else if (cat) {
+          state.activeCat = cat;
+          navigate('menu', false);
+        } else if (q) {
+          state.searchFilter = q;
+          navigate('menu', false);
+        } else {
+          // Preload sample order PH1042 so Track My Order works immediately for demo
+          const demoRes = await fetch('/api/orders/PH1042');
+          if (demoRes.ok) state.trackedOrder = (await demoRes.json()).order;
+          render();
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
