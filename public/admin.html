@@ -197,34 +197,113 @@
     .date-sub { font-size: 0.78rem; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
     .greeting { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
     .top-tools { display: flex; align-items: center; gap: 10px; }
+    .search-wrap { position: relative; }
     .search-pill {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 12px;
-      box-shadow: var(--shadow-sm);
-      width: 268px;
+      border: 1.5px solid rgba(17, 24, 39, 0.1);
+      border-radius: 999px;
+      padding: 7px 10px 7px 14px;
+      box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
+      width: 286px;
+      transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease), width 0.22s var(--ease);
+      cursor: text;
+    }
+    .search-pill:hover { border-color: rgba(17, 24, 39, 0.22); }
+    .search-pill:focus-within {
+      border-color: #16a34a;
+      box-shadow: 0 0 0 3.5px rgba(22, 163, 74, 0.13), 0 4px 14px rgba(17, 24, 39, 0.06);
+      width: 320px;
     }
     .search-pill input {
       border: none;
       outline: none;
       background: transparent;
       font-family: inherit;
-      font-size: 0.83rem;
+      font-size: 0.84rem;
+      font-weight: 500;
       width: 100%;
+      min-width: 0;
       color: var(--ink);
     }
-    .kbd {
-      font-size: 0.7rem;
-      color: var(--soft-text);
-      background: #f3f4f6;
-      padding: 2px 6px;
-      border-radius: 6px;
-      font-weight: 600;
+    .search-pill input::placeholder { color: #9ca3af; font-weight: 400; }
+    .search-clear {
+      display: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: none;
+      background: #e5e7eb;
+      color: #4b5563;
+      font-size: 0.78rem;
+      line-height: 1;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
     }
+    .search-clear:hover { background: #d1d5db; color: #111827; }
+    .search-clear.show { display: inline-flex; }
+    .kbd {
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 0.68rem;
+      color: #6b7280;
+      background: #f3f4f6;
+      border: 1px solid rgba(17, 24, 39, 0.08);
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .search-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 350px;
+      max-width: calc(100vw - 28px);
+      max-height: 380px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid rgba(17, 24, 39, 0.1);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(17, 24, 39, 0.14);
+      padding: 8px;
+      z-index: 60;
+      animation: fadeUp 0.16s var(--ease) both;
+    }
+    .search-dropdown.open { display: block; }
+    .sd-group-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9ca3af;
+      padding: 6px 10px 4px;
+    }
+    .sd-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.14s;
+    }
+    .sd-item:hover { background: #f3f4f6; }
+    .sd-empty { padding: 16px 12px; text-align: center; font-size: 0.82rem; color: var(--muted); }
     .circle-icon-btn {
       width: 38px;
       height: 38px;
@@ -463,7 +542,9 @@
       .sidebar.open { transform: translateX(0); }
       .mob-menu-btn { display: inline-flex; }
       .main-area { padding: 18px 14px; }
-      .search-pill { width: 170px; }
+      .search-wrap { flex: 1; min-width: 0; }
+      .search-pill, .search-pill:focus-within { width: 100%; }
+      .kbd { display: none; }
     }
   </style>
 </head>
@@ -546,10 +627,14 @@
           </div>
         </div>
         <div class="top-tools">
-          <div class="search-pill">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="globalSearch" type="text" placeholder="Search orders, products..." />
-            <span class="kbd">⌘K</span>
+          <div class="search-wrap" id="searchWrap">
+            <div class="search-pill" onclick="document.getElementById('globalSearch').focus()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="globalSearch" type="text" placeholder="Search orders, products..." autocomplete="off" />
+              <button type="button" id="clearSearchBtn" class="search-clear" title="Clear search" aria-label="Clear search">&times;</button>
+              <span class="kbd" id="searchKbd">Ctrl K</span>
+            </div>
+            <div id="searchDropdown" class="search-dropdown"></div>
           </div>
           <button class="circle-icon-btn" id="refreshAll" title="Refresh Data" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
@@ -1350,11 +1435,113 @@
         `).join('') || '<tr><td colspan="4" style="color:var(--muted);">No bot logs yet.</td></tr>';
       }
 
-      document.getElementById('globalSearch').addEventListener('input', () => {
+      const searchInputEl = document.getElementById('globalSearch');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const searchDropdown = document.getElementById('searchDropdown');
+      const searchKbdEl = document.getElementById('searchKbd');
+      if (searchKbdEl && /Mac|iPhone|iPad/i.test(navigator.platform || '')) {
+        searchKbdEl.textContent = '⌘K';
+      }
+
+      function renderSearchDropdown() {
+        const raw = searchInputEl.value.trim();
+        const q = raw.toLowerCase();
+        clearSearchBtn.classList.toggle('show', Boolean(raw));
+        if (searchKbdEl) searchKbdEl.style.display = raw ? 'none' : '';
+        if (!q || !data) {
+          searchDropdown.classList.remove('open');
+          searchDropdown.innerHTML = '';
+          return;
+        }
+        const matchedOrders = (data.orders || [])
+          .filter((o) =>
+            (o.orderNo || '').toLowerCase().includes(q) ||
+            (o.customerName || '').toLowerCase().includes(q) ||
+            (o.phone || '').toLowerCase().includes(q)
+          )
+          .slice(0, 4);
+        const matchedProducts = (data.products || [])
+          .filter((p) =>
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.description || '').toLowerCase().includes(q)
+          )
+          .slice(0, 4);
+
+        let html = '';
+        if (matchedOrders.length) {
+          html += `<div class="sd-group-title">Orders</div>` + matchedOrders.map((o) => `
+            <button type="button" class="sd-item" data-sd-tab="orders">
+              <div style="min-width:0;">
+                <div style="font-size:0.83rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${esc(o.orderNo)} · ${esc(o.customerName)}</div>
+                <div style="font-size:0.73rem;color:var(--muted);">${esc(o.phone)} · ₹${o.total}</div>
+              </div>
+              <span class="pill-tag" style="flex-shrink:0;">${esc(o.status)}</span>
+            </button>
+          `).join('');
+        }
+        if (matchedProducts.length) {
+          html += `<div class="sd-group-title">Products</div>` + matchedProducts.map((p) => `
+            <button type="button" class="sd-item" data-sd-tab="products">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <img src="${esc(p.image || '')}" alt="" style="width:28px;height:28px;border-radius:7px;object-fit:cover;background:#f3f4f6;flex-shrink:0;" onerror="this.style.display='none'" />
+                <div style="min-width:0;">
+                  <div style="font-size:0.83rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.name)}</div>
+                  <div style="font-size:0.73rem;color:var(--muted);">₹${p.basePrice} / 100g</div>
+                </div>
+              </div>
+              <span class="pill-tag mint" style="flex-shrink:0;">View</span>
+            </button>
+          `).join('');
+        }
+        if (!html) {
+          html = `<div class="sd-empty">No orders or products matching "${esc(raw)}"</div>`;
+        }
+        searchDropdown.innerHTML = html;
+        searchDropdown.classList.add('open');
+        searchDropdown.querySelectorAll('[data-sd-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            switchTab(btn.getAttribute('data-sd-tab'));
+            searchDropdown.classList.remove('open');
+          });
+        });
+      }
+
+      searchInputEl.addEventListener('input', () => {
+        renderSearchDropdown();
         if (!data) return;
         renderOverview();
         renderOrders();
         renderProducts();
+      });
+      searchInputEl.addEventListener('focus', () => {
+        if (searchInputEl.value.trim()) renderSearchDropdown();
+      });
+      searchInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          searchDropdown.classList.remove('open');
+          searchInputEl.blur();
+        } else if (e.key === 'Enter') {
+          const first = searchDropdown.querySelector('[data-sd-tab]');
+          if (first) {
+            e.preventDefault();
+            first.click();
+          }
+        }
+      });
+      clearSearchBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        searchInputEl.value = '';
+        renderSearchDropdown();
+        if (data) {
+          renderOverview();
+          renderOrders();
+          renderProducts();
+        }
+        searchInputEl.focus();
+      });
+      document.addEventListener('click', (e) => {
+        const wrap = document.getElementById('searchWrap');
+        if (wrap && !wrap.contains(e.target)) searchDropdown.classList.remove('open');
       });
 
       document.getElementById('pinForm').addEventListener('submit', async (e) => {
