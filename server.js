@@ -212,20 +212,24 @@ function buildBotReply(rawText, fromRef) {
   const cur = store.settings.currency || '₹';
   const baseUrl = (store.settings.publicUrl || `http://localhost:${PORT}`).replace(/\/+$/, '');
   const refStr = String(fromRef || '').trim();
-  const storeLink = !refStr
-    ? baseUrl
+  const phoneNorm = refStr.includes('@') ? '' : normalizePhone(refStr);
+  const latestOrder = store.orders.find(
+    (o) => (phoneNorm && normalizePhone(o.phone) === phoneNorm) || (refStr && o.replyChatId === refStr),
+  );
+  const refParam = !refStr
+    ? ''
     : refStr.includes('@lid')
-      ? `${baseUrl}/?replyTo=${encodeURIComponent(refStr)}`
-      : `${baseUrl}/?phone=${encodeURIComponent(refStr)}`;
+      ? `replyTo=${encodeURIComponent(refStr)}`
+      : `phone=${encodeURIComponent(refStr)}`;
+  const storeLink = refParam ? `${baseUrl}/?${refParam}` : baseUrl;
 
   // 1. Order tracking by #PHxxxx or track / 3
   const orderMatch = text.match(/#?(PH\d{3,8})/i);
   if (orderMatch || lower === '3' || lower.includes('track') || lower.includes('order status')) {
     const targetNo = orderMatch ? orderMatch[1].toUpperCase() : null;
-    const phoneNorm = refStr.includes('@') ? '' : normalizePhone(refStr);
     const order = targetNo
       ? store.orders.find((o) => o.orderNo.toUpperCase() === targetNo)
-      : store.orders.find((o) => (phoneNorm && normalizePhone(o.phone) === phoneNorm) || (refStr && o.replyChatId === refStr));
+      : latestOrder;
 
     if (!order) {
       return {
@@ -236,6 +240,7 @@ function buildBotReply(rawText, fromRef) {
       };
     }
     const statusLabel = (ORDER_STATUS_META[order.status] || { label: order.status }).label;
+    const trackUrl = `${baseUrl}/?track=${encodeURIComponent(order.orderNo)}${refParam ? '&' + refParam : ''}`;
     return {
       intent: 'track_order',
       orderNo: order.orderNo,
@@ -244,7 +249,7 @@ function buildBotReply(rawText, fromRef) {
         `Status: *${statusLabel}*\n` +
         `Total: ${cur}${order.total}\n` +
         `Est. Delivery: ${store.settings.estimatedDelivery}\n\n` +
-        `Live Tracking & Map:\n${baseUrl}/?track=${encodeURIComponent(order.orderNo)}`,
+        `Live Tracking & Map:\n${trackUrl}`,
     };
   }
 
@@ -324,6 +329,10 @@ function buildBotReply(rawText, fromRef) {
   }
 
   // 6. Default Welcome / Menu
+  const trackLine = latestOrder
+    ? `3️⃣ *Track My Order (#${latestOrder.orderNo})*\n` +
+      `🚚 Live Tracking: ${baseUrl}/?track=${encodeURIComponent(latestOrder.orderNo)}${refParam ? '&' + refParam : ''}\n\n`
+    : `3️⃣ *Track My Order*\n\n`;
   return {
     intent: 'welcome',
     reply:
@@ -331,7 +340,7 @@ function buildBotReply(rawText, fromRef) {
       `Reply with an option or tap the link below:\n` +
       `1️⃣ *Browse Menu* (Dehydrated Fruits, Veg & Fruit Powders)\n` +
       `2️⃣ *View Offers* (Special Discounts)\n` +
-      `3️⃣ *Track My Order*\n\n` +
+      trackLine +
       `💡 _Tip: You can also type "under 180" or "beetroot powder" for instant results!_\n\n` +
       `🛒 *Open Mini-Store:* ${storeLink}`,
   };
@@ -568,6 +577,25 @@ app.post('/api/orders', async (req, res) => {
   }
 
   res.status(201).json({ order, whatsapp: waResult });
+});
+
+// Track Latest Order by Phone or ReplyTo JID
+app.get('/api/orders/latest', (req, res) => {
+  const phoneNorm = normalizePhone(req.query.phone || '');
+  const replyTo = String(req.query.replyTo || '').trim();
+  if (!phoneNorm && !replyTo) return res.status(404).json({ error: 'No customer reference' });
+  const order = store.orders.find(
+    (o) => (phoneNorm && normalizePhone(o.phone) === phoneNorm) || (replyTo && o.replyChatId === replyTo),
+  );
+  if (!order) return res.status(404).json({ error: 'No active order found' });
+  res.json({
+    order,
+    storeLocation: {
+      lat: Number(store.settings.storeLat || 26.6422345),
+      lng: Number(store.settings.storeLng || 84.9121522),
+      name: store.settings.storeName,
+    },
+  });
 });
 
 // Track Order by Order Number

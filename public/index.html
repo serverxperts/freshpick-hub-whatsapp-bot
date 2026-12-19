@@ -1367,17 +1367,26 @@
           const tRes = await fetch('/api/orders/' + encodeURIComponent(trackNo));
           if (tRes.ok) state.trackedOrder = (await tRes.json()).order;
           navigate('tracking', false);
-        } else if (viewParam === 'offers') {
-          state.activeCat = 'offers';
-          navigate('menu', false);
-        } else if (cat) {
-          state.activeCat = cat;
-          navigate('menu', false);
-        } else if (q) {
-          state.searchFilter = q;
-          navigate('menu', false);
         } else {
-          render();
+          if (state.prefillPhone || state.replyChatId) {
+            const qs = new URLSearchParams();
+            if (state.prefillPhone) qs.set('phone', state.prefillPhone);
+            if (state.replyChatId) qs.set('replyTo', state.replyChatId);
+            const lRes = await fetch('/api/orders/latest?' + qs.toString());
+            if (lRes.ok) state.trackedOrder = (await lRes.json()).order;
+          }
+          if (viewParam === 'offers') {
+            state.activeCat = 'offers';
+            navigate('menu', false);
+          } else if (cat) {
+            state.activeCat = cat;
+            navigate('menu', false);
+          } else if (q) {
+            state.searchFilter = q;
+            navigate('menu', false);
+          } else {
+            render();
+          }
         }
       }
 
