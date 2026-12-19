@@ -730,16 +730,33 @@
       }
 
       function navigate(view, push = true) {
-        if (push && state.view !== view) state.history.push(state.view);
+        if (push && state.view !== view) {
+          state.history.push(state.view);
+          try { window.history.pushState({ view }, '', location.href); } catch {}
+        }
         state.view = view;
-        backBtn.style.display = view === 'welcome' ? 'none' : 'inline-block';
+        backBtn.style.display = view === 'welcome' ? 'none' : 'inline-grid';
         render();
         mainEl.scrollTop = 0;
       }
 
+      window.addEventListener('popstate', (e) => {
+        const target = (e.state && e.state.view) || state.history.pop() || 'welcome';
+        if (target !== state.view) {
+          state.history.pop();
+          state.view = target;
+          backBtn.style.display = target === 'welcome' ? 'none' : 'inline-grid';
+          render();
+          mainEl.scrollTop = 0;
+        }
+      });
+
       backBtn.addEventListener('click', () => {
-        const prev = state.history.pop() || 'welcome';
-        navigate(prev, false);
+        if (state.history.length > 0) {
+          window.history.back();
+        } else {
+          navigate('welcome', false);
+        }
       });
 
       document.getElementById('btnCart').addEventListener('click', () => navigate('cart'));
@@ -1531,6 +1548,7 @@
             render();
           }
         }
+        try { window.history.replaceState({ view: state.view }, '', location.href); } catch {}
       }
 
       init();
