@@ -790,9 +790,21 @@
             <div class="field"><label>Store Name</label><input id="sStoreName" /></div>
             <div class="field"><label>Tagline</label><input id="sTagline" /></div>
             <div class="field"><label>Public Store URL</label><input id="sPublicUrl" placeholder="https://shop.yourdomain.com" /></div>
-            <div class="field"><label>Estimated Delivery</label><input id="sEstDelivery" placeholder="2 - 4 Days" /></div>
+            <div class="field"><label>Estimated Delivery Note</label><input id="sEstDelivery" placeholder="Saturday & Sunday" /></div>
             <div class="field"><label>Delivery Fee (₹)</label><input id="sFee" type="number" /></div>
             <div class="field"><label>Free Delivery Above (₹)</label><input id="sFreeAbove" type="number" /></div>
+            <div class="field" style="grid-column:1/-1;">
+              <label>Delivery Days (Auto-calculates next delivery date)</label>
+              <div id="sDeliveryDaysBox" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+                <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(17,24,39,0.14);background:#fff;font-size:0.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" class="s-day-cb" value="1" /> Mon</label>
+                <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(17,24,39,0.14);background:#fff;font-size:0.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" class="s-day-cb" value="2" /> Tue</label>
+                <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(17,24,39,0.14);background:#fff;font-size:0.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" class="s-day-cb" value="3" /> Wed</label>
+                <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(17,24,39,0.14);background:#fff;font-size:0.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" class="s-day-cb" value="4" /> Thu</label>
+                <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(17,24,39,0.14);background:#fff;font-size:0.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" class="s-day-cb" value="5" /> Fri</label>
+                <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(21,128,61,0.28);background:#f0fdf4;color:#15803d;font-size:0.8rem;font-weight:700;cursor:pointer;"><input type="checkbox" class="s-day-cb" value="6" /> Sat</label>
+                <label style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(21,128,61,0.28);background:#f0fdf4;color:#15803d;font-size:0.8rem;font-weight:700;cursor:pointer;"><input type="checkbox" class="s-day-cb" value="0" /> Sun</label>
+              </div>
+            </div>
             <div class="field" style="grid-column:1/-1;">
               <label>Default Pack Weight Multipliers <span class="pill-tag mint" style="margin-left:6px;">Server-side price verification active</span></label>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
@@ -808,6 +820,7 @@
             <div class="field"><label>WhatsMsg Session ID</label><input id="sWaSession" placeholder="Your Device Session UUID" /></div>
             <div class="field"><label>Store Latitude (for Live Map)</label><input id="sStoreLat" type="number" step="any" placeholder="26.6422345" /></div>
             <div class="field"><label>Store Longitude (for Live Map)</label><input id="sStoreLng" type="number" step="any" placeholder="84.9121522" /></div>
+            <div class="field"><label>Max Delivery Range (km) <span style="font-weight:400;color:var(--muted);">(0 = unlimited)</span></label><input id="sDeliveryRadiusKm" type="number" step="0.5" min="0" placeholder="5" /></div>
             <div class="field" style="grid-column:1/-1;"><label>WhatsMsg API Key (x-api-key)</label><input id="sWaKey" type="password" placeholder="Paste your WhatsMsg API Key" /></div>
             <div class="field" style="grid-column:1/-1;"><label>Bot Welcome Message</label><textarea id="sWelcome" rows="3"></textarea></div>
             <div style="grid-column:1/-1;"><button class="btn-black" type="submit">Save Settings</button> <span id="settingsMsg" style="margin-left:10px;font-size:0.84rem;"></span></div>
@@ -1290,7 +1303,11 @@
         document.getElementById('sStoreName').value = s.storeName || '';
         document.getElementById('sTagline').value = s.tagline || '';
         document.getElementById('sPublicUrl').value = s.publicUrl || location.origin;
-        document.getElementById('sEstDelivery').value = s.estimatedDelivery || '';
+        document.getElementById('sEstDelivery').value = s.estimatedDelivery || 'Saturday & Sunday';
+        const dDays = Array.isArray(s.deliveryDays) && s.deliveryDays.length ? s.deliveryDays.map(Number) : [6, 0];
+        document.querySelectorAll('.s-day-cb').forEach((cb) => {
+          cb.checked = dDays.includes(Number(cb.value));
+        });
         document.getElementById('sFee').value = s.deliveryFee ?? 40;
         document.getElementById('sFreeAbove').value = s.freeDeliveryAbove ?? 499;
         const mults = s.packMultipliers || { '100g': 1, '250g': 2.3, '500g': 4.2, '1kg': 7.8 };
@@ -1317,6 +1334,7 @@
         document.getElementById('sWaSession').value = s.whatsmsgSessionId || '';
         document.getElementById('sStoreLat').value = s.storeLat ?? 26.6422345;
         document.getElementById('sStoreLng').value = s.storeLng ?? 84.9121522;
+        document.getElementById('sDeliveryRadiusKm').value = s.deliveryRadiusKm ?? 5;
         document.getElementById('sWaKey').value = s.whatsmsgApiKey || '';
         document.getElementById('sWelcome').value = s.welcomeMessage || '';
       }
@@ -1555,6 +1573,8 @@
             tagline: document.getElementById('sTagline').value,
             publicUrl: document.getElementById('sPublicUrl').value,
             estimatedDelivery: document.getElementById('sEstDelivery').value,
+            deliveryDays: Array.from(document.querySelectorAll('.s-day-cb:checked')).map((cb) => Number(cb.value)),
+            deliveryRadiusKm: Number(document.getElementById('sDeliveryRadiusKm').value || 0),
             deliveryFee: Number(document.getElementById('sFee').value),
             freeDeliveryAbove: Number(document.getElementById('sFreeAbove').value),
             packMultipliers: {

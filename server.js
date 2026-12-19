@@ -47,8 +47,22 @@ function loadStore() {
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'));
+    let changed = false;
+    if (parsed.settings) {
+      if (!Array.isArray(parsed.settings.deliveryDays) || parsed.settings.deliveryDays.length === 0) {
+        parsed.settings.deliveryDays = [6, 0];
+        changed = true;
+      }
+      if (parsed.settings.deliveryRadiusKm === undefined || parsed.settings.deliveryRadiusKm === null) {
+        parsed.settings.deliveryRadiusKm = 5;
+        changed = true;
+      }
+      if (!parsed.settings.estimatedDelivery || parsed.settings.estimatedDelivery === '2 - 4 Days') {
+        parsed.settings.estimatedDelivery = 'Saturday & Sunday';
+        changed = true;
+      }
+    }
     if (Array.isArray(parsed.products)) {
-      let changed = false;
       for (const p of parsed.products) {
         if (typeof p.image === 'string' && p.image.startsWith('/images/') && p.image.endsWith('.svg')) {
           const jpgRel = p.image.replace(/\.svg$/i, '.jpg');
@@ -58,8 +72,8 @@ function loadStore() {
           }
         }
       }
-      if (changed) fs.writeFileSync(STORE_FILE, JSON.stringify(parsed, null, 2), 'utf8');
     }
+    if (changed) fs.writeFileSync(STORE_FILE, JSON.stringify(parsed, null, 2), 'utf8');
     return parsed;
   } catch {
     return JSON.parse(JSON.stringify(INITIAL_STORE));
@@ -81,6 +95,46 @@ function normalizePhone(raw) {
 
 function formatTimeNow() {
   return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function computeEstimatedDelivery(settings) {
+  const days = Array.isArray(settings?.deliveryDays) && settings.deliveryDays.length
+    ? settings.deliveryDays.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    : [6, 0];
+  if (days.length === 0) return String(settings?.estimatedDelivery || 'Saturday & Sunday');
+
+  // Compute in IST (UTC+5:30) so Indian store delivery dates are always accurate
+  const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  let nextDateLabel = '';
+  for (let offset = 0; offset < 7; offset++) {
+    const d = new Date(istNow.getTime() + offset * 86400000);
+    const dow = d.getUTCDay();
+    if (days.includes(dow)) {
+      const dateStr = `${dayNames[dow]}, ${d.getUTCDate()} ${monthNames[d.getUTCMonth()]}`;
+      nextDateLabel = offset === 0 ? `Today (${dateStr})` : offset === 1 ? `Tomorrow (${dateStr})` : dateStr;
+      break;
+    }
+  }
+  const custom = String(settings?.estimatedDelivery || '').trim();
+  if (custom && custom !== '2 - 4 Days') {
+    return nextDateLabel ? `${nextDateLabel} · ${custom}` : custom;
+  }
+  const summary = days.length === 7 ? 'Daily' : days.map((d) => dayNames[d]).join(' & ');
+  return nextDateLabel ? `${nextDateLabel} · ${summary} Only` : `${summary} Delivery`;
 }
 
 function logBotEvent(entry) {
@@ -598,6 +652,16 @@ app.post('/api/orders', async (req, res) => {
   const customerLat = Number.isFinite(Number(lat)) && lat !== null ? Number(lat) : +(sLat + 0.012).toFixed(6);
   const customerLng = Number.isFinite(Number(lng)) && lng !== null ? Number(lng) : +(sLng + 0.028).toFixed(6);
 
+  const distKm = haversineKm(sLat, sLng, customerLat, customerLng);
+  const maxRadiusKm = Number(store.settings.deliveryRadiusKm ?? 5);
+  if (maxRadiusKm > 0 && distKm > maxRadiusKm) {
+    return res.status(400).json({
+      error: `Delivery is only available within ${maxRadiusKm} km of ${store.settings.storeName || 'our store'}. Your pinned location is ${distKm.toFixed(1)} km away.`,
+    });
+  }
+
+  const estimatedDelivery = computeEstimatedDelivery(store.settings);
+
   const order = {
     orderNo,
     customerName: String(customerName).trim(),
@@ -610,6 +674,8 @@ app.post('/api/orders', async (req, res) => {
     subtotal,
     deliveryFee: fee,
     total,
+    estimatedDelivery,
+    distanceKm: +distKm.toFixed(2),
     status: 'confirmed',
     customerLat,
     customerLng,
@@ -637,7 +703,7 @@ app.post('/api/orders', async (req, res) => {
     `Thank you, ${order.customerName}!\n\n` +
     `${itemLines}\n\n` +
     `Total: *${cur}${order.total}* (${order.paymentMethod === 'online' ? 'Online UPI' : 'Cash on Delivery'})\n` +
-    `Est. Delivery: ${store.settings.estimatedDelivery}\n\n` +
+    `Est. Delivery: ${estimatedDelivery}\n\n` +
     `Track Live Order:\n${baseUrl}/?track=${encodeURIComponent(order.orderNo)}`;
 
   const waTarget = order.replyChatId || cleanPhone;
@@ -748,11 +814,17 @@ app.get('/api/admin/overview', requireAdminPin, (req, res) => {
 
 app.put('/api/admin/settings', requireAdminPin, (req, res) => {
   const incoming = req.body || {};
+  const cleanDays = Array.isArray(incoming.deliveryDays)
+    ? incoming.deliveryDays.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+    : store.settings.deliveryDays || [6, 0];
+  const rawRadius = incoming.deliveryRadiusKm !== undefined ? Number(incoming.deliveryRadiusKm) : Number(store.settings.deliveryRadiusKm ?? 5);
   store.settings = {
     ...store.settings,
     ...incoming,
     deliveryFee: Number(incoming.deliveryFee ?? store.settings.deliveryFee),
     freeDeliveryAbove: Number(incoming.freeDeliveryAbove ?? store.settings.freeDeliveryAbove),
+    deliveryDays: cleanDays.length ? cleanDays : [6, 0],
+    deliveryRadiusKm: Number.isFinite(rawRadius) && rawRadius >= 0 ? rawRadius : 5,
     storeLat: Number(incoming.storeLat ?? store.settings.storeLat ?? 26.6422345),
     storeLng: Number(incoming.storeLng ?? store.settings.storeLng ?? 84.9121522),
   };
