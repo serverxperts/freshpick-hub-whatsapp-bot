@@ -46,7 +46,21 @@ function loadStore() {
     return JSON.parse(JSON.stringify(INITIAL_STORE));
   }
   try {
-    return JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(STORE_FILE, 'utf8'));
+    if (Array.isArray(parsed.products)) {
+      let changed = false;
+      for (const p of parsed.products) {
+        if (typeof p.image === 'string' && p.image.startsWith('/images/') && p.image.endsWith('.svg')) {
+          const jpgRel = p.image.replace(/\.svg$/i, '.jpg');
+          if (fs.existsSync(path.join(__dirname, 'public', jpgRel.replace(/^\/+/, '')))) {
+            p.image = jpgRel;
+            changed = true;
+          }
+        }
+      }
+      if (changed) fs.writeFileSync(STORE_FILE, JSON.stringify(parsed, null, 2), 'utf8');
+    }
+    return parsed;
   } catch {
     return JSON.parse(JSON.stringify(INITIAL_STORE));
   }

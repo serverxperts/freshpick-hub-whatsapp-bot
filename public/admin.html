@@ -1225,7 +1225,12 @@
         document.getElementById('productsBody').innerHTML = filtered.map((p) => {
           const catObj = cats.find((c) => c.id === p.categoryId);
           return `<tr>
-            <td><strong>${esc(p.name)}</strong><br><span style="color:var(--muted);font-size:0.76rem;">${esc(p.description)}</span></td>
+            <td>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <img src="${esc(p.image || '/images/df-mango.jpg')}" alt="${esc(p.name)}" style="width:60px;height:40px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0;background:#f3f4f6;" />
+                <div><strong>${esc(p.name)}</strong><br><span style="color:var(--muted);font-size:0.76rem;">${esc(p.description)}</span></div>
+              </div>
+            </td>
             <td><span class="pill-tag">${esc(catObj ? catObj.name : p.categoryId)}</span></td>
             <td><strong>₹${esc(p.basePrice)}</strong>${p.mrp > p.basePrice ? ' <span style="color:var(--soft-text);text-decoration:line-through;font-size:0.76rem;">₹' + esc(p.mrp) + '</span>' : ''}</td>
             <td>${p.popular ? '<span class="pill-tag mint">Popular</span> ' : ''}${p.isOffer ? '<span class="pill-tag coral">' + esc(p.offerText || 'Offer') + '</span> ' : ''}${p.inStock === false ? '<span class="pill-tag" style="background:#fee2e2;color:#b91c1c;">Out of stock</span>' : ''}</td>
