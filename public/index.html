@@ -1180,22 +1180,50 @@
             html: `<svg width="38" height="46" viewBox="0 0 40 48"><path d="M20 2C10.6 2 3 9.6 3 19c0 12.2 17 27 17 27s17-14.8 17-27C37 9.6 29.4 2 20 2z" fill="#0ea554" stroke="#fff" stroke-width="2"/><path d="M20 11l-7 6h2v6h4v-4h2v4h4v-6h2l-7-6z" fill="#fff"/></svg>`,
           });
           const marker = L.marker([state.checkoutLat, state.checkoutLng], { icon: pinIcon, draggable: true }).addTo(cMap);
+          async function fillAddressFromCoords(lat, lng, silent) {
+            const addrEl = document.getElementById('ckAddress');
+            if (!addrEl) return false;
+            try {
+              const r = await fetch(`/api/reverse-geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`);
+              if (!r.ok) return false;
+              const data = await r.json();
+              if (data.address && document.getElementById('ckAddress')) {
+                document.getElementById('ckAddress').value = data.address;
+                return true;
+              }
+            } catch {}
+            if (!silent) showToast('Location pinned! Enter street details if needed.');
+            return false;
+          }
           marker.on('dragend', () => {
             const p = marker.getLatLng();
             state.checkoutLat = +p.lat.toFixed(6);
             state.checkoutLng = +p.lng.toFixed(6);
+            fillAddressFromCoords(state.checkoutLat, state.checkoutLng, true);
           });
-          document.getElementById('btnLocateMe').addEventListener('click', () => {
+          const locateBtn = document.getElementById('btnLocateMe');
+          const origLocateHtml = locateBtn.innerHTML;
+          locateBtn.addEventListener('click', () => {
             if (!navigator.geolocation) return showToast('Geolocation not supported');
+            locateBtn.disabled = true;
+            locateBtn.textContent = 'Locating...';
             navigator.geolocation.getCurrentPosition(
-              (pos) => {
+              async (pos) => {
                 state.checkoutLat = +pos.coords.latitude.toFixed(6);
                 state.checkoutLng = +pos.coords.longitude.toFixed(6);
                 marker.setLatLng([state.checkoutLat, state.checkoutLng]);
-                cMap.setView([state.checkoutLat, state.checkoutLng], 15);
-                showToast('Location pinned!');
+                cMap.setView([state.checkoutLat, state.checkoutLng], 16);
+                const filled = await fillAddressFromCoords(state.checkoutLat, state.checkoutLng, false);
+                locateBtn.disabled = false;
+                locateBtn.innerHTML = origLocateHtml;
+                if (filled) showToast('Location & address filled!');
               },
-              () => showToast('Allow location access to auto-pin')
+              () => {
+                locateBtn.disabled = false;
+                locateBtn.innerHTML = origLocateHtml;
+                showToast('Allow location access to auto-pin');
+              },
+              { enableHighAccuracy: true, timeout: 10000 }
             );
           });
         }

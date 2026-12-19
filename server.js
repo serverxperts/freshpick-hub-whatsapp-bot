@@ -511,6 +511,45 @@ app.post('/api/chat', (req, res) => {
   res.json(result);
 });
 
+// Public Reverse Geocode Proxy (OpenStreetMap Nominatim) for Checkout "Use My Location"
+app.get('/api/reverse-geocode', async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lng = Number(req.query.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return res.status(400).json({ error: 'Valid lat and lng are required.' });
+  }
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 6500);
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&addressdetails=1`;
+    const r = await fetch(url, {
+      signal: ac.signal,
+      headers: {
+        'User-Agent': 'FreshPickHub/1.0 (https://freshpickhub.in)',
+        'Accept-Language': 'en-IN,en;q=0.9',
+      },
+    });
+    if (!r.ok) return res.status(502).json({ error: 'Reverse geocode failed.' });
+    const data = await r.json();
+    const a = data.address || {};
+    const locality = a.neighbourhood || a.suburb || a.residential || a.hamlet || '';
+    const city = a.city || a.town || a.village || a.county || a.state_district || '';
+    const parts = [
+      [a.house_number, a.road].filter(Boolean).join(' '),
+      locality,
+      city,
+      a.state,
+      a.postcode,
+    ].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+    const address = parts.length >= 2 ? parts.join(', ') : (data.display_name || '');
+    res.json({ address, lat, lng });
+  } catch (err) {
+    res.status(502).json({ error: err.message || 'Reverse geocode timeout' });
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
 // Create Order + Auto WhatsApp Confirmation
 app.post('/api/orders', async (req, res) => {
   const { customerName, phone, address, paymentMethod, note, items, lat, lng, replyChatId } = req.body || {};
