@@ -83,10 +83,20 @@ async function resolveWhatsMsgSessionId(base, sessionOrName, apiKey) {
   return raw;
 }
 
+function formatChatId(toRecipient) {
+  const raw = String(toRecipient || '').trim();
+  if (!raw) return { chatId: '', logPhone: '' };
+  if (raw.includes('@')) {
+    return { chatId: raw, logPhone: raw.split('@')[0] };
+  }
+  const phone = normalizePhone(raw);
+  return { chatId: phone ? `${phone}@c.us` : '', logPhone: phone };
+}
+
 async function sendWhatsAppText(toPhone, text) {
-  const phone = normalizePhone(toPhone);
+  const { chatId, logPhone: phone } = formatChatId(toPhone);
   const { whatsmsgBaseUrl, whatsmsgSessionId, whatsmsgApiKey } = store.settings;
-  if (!phone) return { sent: false, reason: 'Missing recipient phone' };
+  if (!chatId) return { sent: false, reason: 'Missing recipient phone' };
   if (!whatsmsgBaseUrl || !whatsmsgSessionId || !whatsmsgApiKey) {
     logBotEvent({
       direction: 'outbound_skipped',
@@ -101,7 +111,6 @@ async function sendWhatsAppText(toPhone, text) {
   try {
     const sessionId = await resolveWhatsMsgSessionId(base, whatsmsgSessionId, whatsmsgApiKey);
     const url = `${base}/api/sessions/${encodeURIComponent(sessionId)}/messages/send-text`;
-    const chatId = phone.includes('@') ? phone : `${phone}@c.us`;
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -137,9 +146,9 @@ async function sendWhatsAppText(toPhone, text) {
 }
 
 async function sendWhatsAppImage(toPhone, imagePathOrUrl, caption) {
-  const phone = normalizePhone(toPhone);
+  const { chatId, logPhone: phone } = formatChatId(toPhone);
   const { whatsmsgBaseUrl, whatsmsgSessionId, whatsmsgApiKey } = store.settings;
-  if (!phone || !whatsmsgBaseUrl || !whatsmsgSessionId || !whatsmsgApiKey || !imagePathOrUrl) {
+  if (!chatId || !whatsmsgBaseUrl || !whatsmsgSessionId || !whatsmsgApiKey || !imagePathOrUrl) {
     return { sent: false, skipped: true };
   }
   const imgStr = String(imagePathOrUrl).trim();
@@ -149,7 +158,7 @@ async function sendWhatsAppImage(toPhone, imagePathOrUrl, caption) {
 
   const base = whatsmsgBaseUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
   const payload = {
-    chatId: phone.includes('@') ? phone : `${phone}@c.us`,
+    chatId,
     caption: String(caption || '').slice(0, 1024),
   };
 
@@ -527,18 +536,19 @@ app.post('/api/webhook/whatsmsg', async (req, res) => {
   const fromMe = Boolean(payload.fromMe || payload.isFromMe);
   if (fromMe) return res.json({ ignored: true, reason: 'fromMe' });
 
-  const rawFrom = payload.from || payload.chatId || payload.sender || body.from || '';
-  const fromPhone = String(rawFrom).split('@')[0];
+  const rawFrom = String(payload.chatId || payload.from || payload.sender || body.from || '').trim();
+  const fromPhone = rawFrom.split('@')[0];
+  const replyTarget = rawFrom.includes('@') ? rawFrom : normalizePhone(fromPhone);
   const msgText = payload.body || payload.text || payload.message?.text || body.text || '';
 
   if (!fromPhone || !msgText) {
     return res.json({ ignored: true, reason: 'Missing from or text' });
   }
 
-  logBotEvent({ direction: 'inbound', phone: normalizePhone(fromPhone), text: msgText });
-  const normPhone = normalizePhone(fromPhone);
+  logBotEvent({ direction: 'inbound', phone: fromPhone, text: msgText });
+  const normPhone = rawFrom.endsWith('@lid') ? fromPhone : normalizePhone(fromPhone);
   const bot = buildBotReply(msgText, normPhone);
-  const sent = await sendWhatsAppText(fromPhone, bot.reply);
+  const sent = await sendWhatsAppText(replyTarget, bot.reply);
 
   const imageResults = [];
   if (Array.isArray(bot.products) && bot.products.length > 0) {
@@ -551,7 +561,7 @@ app.post('/api/webhook/whatsmsg', async (req, res) => {
         `${cur}${p.basePrice} / 100g${p.offerText ? ' · ' + p.offerText : ''}\n` +
         `${p.description || ''}\n\n` +
         `Order in Store:\n${baseUrl}/?phone=${encodeURIComponent(normPhone)}&q=${encodeURIComponent(p.name)}`;
-      const imgRes = await sendWhatsAppImage(fromPhone, p.image, cap);
+      const imgRes = await sendWhatsAppImage(replyTarget, p.image, cap);
       imageResults.push({ productId: p.id, ...imgRes });
     }
   }
