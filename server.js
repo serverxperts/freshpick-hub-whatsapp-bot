@@ -163,9 +163,13 @@ async function sendWhatsAppImage(toPhone, imagePathOrUrl, caption) {
     caption: String(caption || '').slice(0, 1024),
   };
 
-  if (imgStr.startsWith('/uploads/')) {
+  if (imgStr.startsWith('/uploads/') || imgStr.startsWith('/images/')) {
     const filePath = path.join(__dirname, 'public', imgStr.replace(/^\/+/, ''));
     if (!fs.existsSync(filePath)) return { sent: false, reason: 'Local upload not found' };
+    const ext = path.extname(filePath).toLowerCase();
+    const mimeMap = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+    payload.mimetype = mimeMap[ext] || 'image/jpeg';
+    payload.filename = path.basename(filePath);
     payload.base64 = fs.readFileSync(filePath).toString('base64');
   } else if (/^https?:\/\//i.test(imgStr)) {
     payload.url = imgStr;
@@ -285,7 +289,28 @@ function buildBotReply(rawText, fromRef) {
     };
   }
 
-  // 4. Category or keyword search
+  // 4. Exact / specific product name search (prioritize over generic category keywords)
+  const isBareCategory = ['dehydrated fruits', 'vegetable powders', 'fruit powders', 'dehydrated', 'vegetables', 'fruits'].includes(lower);
+  if (!isBareCategory && lower.length >= 3 && !['hi', 'hii', 'hello', 'hey', 'start', 'menu', '1'].includes(lower)) {
+    const matched = store.products.filter(
+      (p) =>
+        p.inStock &&
+        (p.name.toLowerCase().includes(lower) || p.description.toLowerCase().includes(lower)),
+    );
+    if (matched.length > 0) {
+      const lines = matched.slice(0, 5).map((p, i) => `${i + 1}. *${p.name}* — ${cur}${p.basePrice} (100g)`);
+      return {
+        intent: 'product_search',
+        products: matched,
+        reply:
+          `🔍 *Found ${matched.length} matching item(s):*\n\n` +
+          lines.join('\n') +
+          `\n\nTap to view & add to cart:\n${storeLink}&q=${encodeURIComponent(text)}`,
+      };
+    }
+  }
+
+  // 5. Category or keyword search
   const catKeywords = [
     { id: 'dehydrated-fruits', keys: ['dehydrated', 'slice', 'chips', 'dried fruit'] },
     { id: 'vegetable-powders', keys: ['vegetable', 'veg', 'palak', 'spinach', 'beetroot', 'moringa', 'tomato'] },
@@ -304,26 +329,6 @@ function buildBotReply(rawText, fromRef) {
           `${cat ? cat.icon + ' *' + cat.name + '*' : 'Catalog'}\n\n` +
           lines.join('\n') +
           `\n\nChoose 100g / 250g / 500g / 1kg:\n${storeLink}&cat=${encodeURIComponent(ck.id)}`,
-      };
-    }
-  }
-
-  // 5. Product name search
-  if (lower.length >= 3 && !['hi', 'hii', 'hello', 'hey', 'start', 'menu', '1'].includes(lower)) {
-    const matched = store.products.filter(
-      (p) =>
-        p.inStock &&
-        (p.name.toLowerCase().includes(lower) || p.description.toLowerCase().includes(lower)),
-    );
-    if (matched.length > 0) {
-      const lines = matched.slice(0, 5).map((p, i) => `${i + 1}. *${p.name}* — ${cur}${p.basePrice} (100g)`);
-      return {
-        intent: 'product_search',
-        products: matched,
-        reply:
-          `🔍 *Found ${matched.length} matching item(s):*\n\n` +
-          lines.join('\n') +
-          `\n\nTap to view & add to cart:\n${storeLink}&q=${encodeURIComponent(text)}`,
       };
     }
   }
