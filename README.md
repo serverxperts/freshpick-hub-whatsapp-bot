@@ -9,6 +9,8 @@
 [![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Powered by WhatsMsg](https://img.shields.io/badge/WhatsApp%20API-WhatsMsg-00A884?style=for-the-badge)](https://whatsmsg.in)
 
+<a href="https://www.producthunt.com/products/freshpick-hub?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-freshpick-hub" target="_blank" rel="noopener noreferrer"><img alt="FreshPick Hub - Open-source WhatsApp storefront &amp; live order tracker | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1371247&amp;theme=light&amp;t=1797686771371"></a>
+
 [Live Storefront](https://freshpickhub.in) · [Admin Demo](https://freshpickhub.in/admin) · [Report Bug](https://github.com/serverxperts/freshpick-hub-whatsapp-bot/issues) · [Connect on LinkedIn](https://www.linkedin.com/in/rohansingh62)
 
 </div>
