@@ -2,6 +2,7 @@
   "name": "whatsapp-automation-bot-store",
   "version": "1.0.0",
   "author": "Rohan Kumar",
+  "license": "MIT",
   "description": "WhatsApp Automation Bot & Mobile Storefront for Dehydrated Fruits, Vegetable Powders & Fruit Powders powered by WhatsMsg API",
   "main": "server.js",
   "scripts": {
